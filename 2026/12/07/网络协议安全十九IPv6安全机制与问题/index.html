@@ -1,0 +1,1453 @@
+
+
+<!DOCTYPE html>
+<html lang="zh-CN" data-default-color-scheme=auto>
+
+
+
+<head>
+  <meta charset="UTF-8">
+
+  <!-- 皮肤：越早越好，必须排在样式表之前。localStorage 里存着访客的选择，
+       没有记录（或记录已失效）就用站点默认值。 -->
+  <script>
+    window.LY_UI = {"default":"xmas","force":true,"allowSwitch":true,"game":true,"siteTitle":"\"零月小站\"","skins":[{"id":"default","name":"经典","desc":"Fluid 原味，干净克制","accent":"#2f4154","accent2":"#f6f8fa","game":false},{"id":"ink","name":"墨韵","desc":"暖纸底、衬线字、朱砂点缀","accent":"#2b2620","accent2":"#f3eee4","game":false},{"id":"midnight","name":"深海","desc":"深蓝夜色，为长时间阅读而调","accent":"#16324a","accent2":"#eef3f9","game":false},{"id":"glass","name":"玻璃","desc":"毛玻璃卡片 + 渐变背景","accent":"#5b7cfa","accent2":"#eef2ff","game":false},{"id":"sakura","name":"樱雾","desc":"粉紫柔和，轻盈通透","accent":"#7a4a63","accent2":"#fdf2f6","game":false},{"id":"terminal","name":"终端","desc":"等宽字体与磷光绿，极客风","accent":"#0f1a14","accent2":"#e8f5ec","game":false},{"id":"retro","name":"复古","desc":"Windows 95 视窗，青色桌面与立体边框","accent":"#008080","accent2":"#c0c0c0","game":false},{"id":"arcade","name":"街机","desc":"霓虹街机 + CRT 扫描线，附赠贪吃蛇","accent":"#0a0118","accent2":"#ffd60a","game":false},{"id":"magazine","name":"杂志","desc":"衬线大字、首字下沉、编辑式分栏","accent":"#8c1d18","accent2":"#fbf9f4","game":false},{"id":"cyber","name":"赛博","desc":"网格底纹、切角面板、霓虹辉光","accent":"#05060a","accent2":"#22d3ee","game":false},{"id":"xmas","name":"圣诞","desc":"壁炉夜景、飘雪与雪尘拖尾，节日期间整站强制","accent":"#c1443c","accent2":"#2f5d43","game":false}]};
+    (function () {
+      var cfg = window.LY_UI;
+      var fallback = (cfg.skins[0] && cfg.skins[0].id) || 'default';
+      try {
+        if (cfg.siteTitle) {
+          document.documentElement.style.setProperty('--ly-site-title', cfg.siteTitle);
+        }
+        var ids = cfg.skins.map(function (s) { return s.id; });
+        var saved = null;
+        try { saved = localStorage.getItem('ly_ui_skin'); } catch (e) {}
+        // force 时本地记录不算数：节日皮肤要对所有访客一致
+        var pick = (!cfg.force && ids.indexOf(saved) >= 0) ? saved : cfg.default;
+        if (ids.indexOf(pick) < 0) pick = fallback;
+        document.documentElement.setAttribute('data-ui', pick);
+      } catch (e) {
+        document.documentElement.setAttribute('data-ui', fallback);
+      }
+    })();
+  </script>
+
+  <!-- 小游戏清单：给 js/games-hub.js 用。放在这里（而不是页面里）是因为
+       街机皮肤的「直接开一局」入口在任何页面都可能被点到。 -->
+  <script>window.LY_GAMES = {"enabled":true,"featured":"snake","page":"/games/","dir":"/js/games/","css":"/css/games.css","games":[{"id":"snake","name":"贪吃蛇","bestMode":"high"},{"id":"g2048","name":"2048","bestMode":"high"},{"id":"tetris","name":"俄罗斯方块","bestMode":"high"},{"id":"breakout","name":"打砖块","bestMode":"high"},{"id":"minesweeper","name":"扫雷","bestMode":"low"}]};</script>
+
+  <link rel="apple-touch-icon" sizes="76x76" href="/img/fluid.png">
+  <link rel="icon" href="/img/fluid.png">
+  
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, shrink-to-fit=no">
+  <meta http-equiv="x-ua-compatible" content="ie=edge">
+  
+  <meta name="theme-color" content="#2f4154">
+  <meta name="author" content="LyZeroMoon">
+  <meta name="keywords" content="编程, 技术博客, 架构, 踩坑, 笔记">
+  
+    <meta name="description" content="IPv6 的安全机制与攻击面 标签： #网络协议安全 #IPv6 #SAVI #RA-Guard #SEND #RH0 #扩展报头 对应第 3 章中册 P48–70。只列考点。    # 考点 考法     1 IPv6 的六项安全改进 简答（必考）   2 真实源地址的三重含义与三个层次 填空、简答   3 防扫描为什么成立（2 的 64 次方） 简答   4 防止放大与防止碎片的机制 简答">
+<meta property="og:type" content="article">
+<meta property="og:title" content="【网络协议安全】（十九）IPv6 的安全机制与攻击面">
+<meta property="og:url" content="https://lyzeromoon.github.io/2026/12/07/%E7%BD%91%E7%BB%9C%E5%8D%8F%E8%AE%AE%E5%AE%89%E5%85%A8%E5%8D%81%E4%B9%9DIPv6%E5%AE%89%E5%85%A8%E6%9C%BA%E5%88%B6%E4%B8%8E%E9%97%AE%E9%A2%98/index.html">
+<meta property="og:site_name" content="零月小站">
+<meta property="og:description" content="IPv6 的安全机制与攻击面 标签： #网络协议安全 #IPv6 #SAVI #RA-Guard #SEND #RH0 #扩展报头 对应第 3 章中册 P48–70。只列考点。    # 考点 考法     1 IPv6 的六项安全改进 简答（必考）   2 真实源地址的三重含义与三个层次 填空、简答   3 防扫描为什么成立（2 的 64 次方） 简答   4 防止放大与防止碎片的机制 简答">
+<meta property="og:locale" content="zh_CN">
+<meta property="article:published_time" content="2026-12-07T10:56:00.000Z">
+<meta property="article:modified_time" content="2026-12-07T11:15:07.037Z">
+<meta property="article:author" content="LyZeroMoon">
+<meta property="article:tag" content="编程, 技术博客, 架构, 踩坑, 笔记">
+<meta name="twitter:card" content="summary_large_image">
+  
+  
+  
+  <title>【网络协议安全】（十九）IPv6 的安全机制与攻击面 - 零月小站</title>
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/twitter-bootstrap/4.6.1/css/bootstrap.min.css" />
+
+
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/github-markdown-css/4.0.0/github-markdown.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/hint.css/2.7.0/hint.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/KaTeX/0.16.2/katex.min.css" />
+
+
+
+<!-- 主题依赖的图标库，不要自行修改 -->
+<!-- Do not modify the link that theme dependent icons -->
+
+<link rel="stylesheet" href="//at.alicdn.com/t/c/font_1749284_5i9bdhy70f8.css">
+
+
+
+<link rel="stylesheet" href="//at.alicdn.com/t/c/font_1736178_k526ubmyhba.css">
+
+
+<link  rel="stylesheet" href="/css/main.css" />
+
+
+  <link id="highlight-css" rel="stylesheet" href="/css/highlight.css" />
+  
+    <link id="highlight-css-dark" rel="stylesheet" href="/css/highlight-dark.css" />
+  
+
+
+
+  
+<link rel="stylesheet" href="/css/kb.css">
+<link rel="stylesheet" href="/css/skins.css">
+<link rel="stylesheet" href="/css/rl.css">
+<link rel="stylesheet" href="/css/nps.css">
+<link rel="stylesheet" href="/css/post-nav.css">
+<link rel="stylesheet" href="/css/xmas.css">
+
+
+
+  <script id="fluid-configs">
+    var Fluid = window.Fluid || {};
+    Fluid.ctx = Object.assign({}, Fluid.ctx)
+    var CONFIG = {"hostname":"lyzeromoon.github.io","root":"/","version":"1.9.9","typing":{"enable":true,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":true,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":true,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"expand_all":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false},"openkounter":{"server_url":"https://open-kounter.mintimate.cn","path":"window.location.pathname","ignore_local":false},"umami":{"src":null,"website_id":null,"domains":null,"start_time":"2024-01-01T00:00:00.000Z","token":null,"api_server":null}},"search_path":"/local-search.xml","include_content_in_search":true};
+
+    if (CONFIG.web_analytics.follow_dnt) {
+      var dntVal = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
+      Fluid.ctx.dnt = dntVal && (dntVal.startsWith('1') || dntVal.startsWith('yes') || dntVal.startsWith('on'));
+    }
+  </script>
+  <script  src="/js/utils.js" ></script>
+  <script  src="/js/color-schema.js" ></script>
+  
+
+
+  
+<meta name="generator" content="Hexo 7.3.0"><link rel="alternate" href="/atom.xml" title="零月小站" type="application/atom+xml">
+</head>
+
+
+<body>
+  
+
+  <header>
+    
+
+<div class="header-inner" style="height: 70vh;">
+  
+<nav id="navbar" class="navbar fixed-top  navbar-expand-lg navbar-dark scrolling-navbar">
+  <div class="container">
+    <a class="navbar-brand" href="/">
+      <strong>零月小站</strong>
+    </a>
+
+    <button id="navbar-toggler-btn" class="navbar-toggler" type="button" data-toggle="collapse"
+            data-target="#navbarSupportedContent"
+            aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+      <div class="animated-icon"><span></span><span></span><span></span></div>
+    </button>
+
+    <!-- Collapsible content (desktop) -->
+    <div class="collapse navbar-collapse" id="navbarSupportedContent">
+      <ul class="navbar-nav ml-auto text-center">
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/" target="_self">
+                <i class="iconfont icon-home-fill"></i>
+                <span>首页</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/columns/" target="_self">
+                <i class="iconfont icon-books"></i>
+                <span>专栏</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/notes/" target="_self">
+                <i class="iconfont icon-note"></i>
+                <span>常用公式</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/resources/" target="_self">
+                <i class="iconfont icon-briefcase"></i>
+                <span>资源</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/archives/" target="_self">
+                <i class="iconfont icon-archive-fill"></i>
+                <span>归档</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/categories/" target="_self">
+                <i class="iconfont icon-category-fill"></i>
+                <span>分类</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/tags/" target="_self">
+                <i class="iconfont icon-tags-fill"></i>
+                <span>标签</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/about/" target="_self">
+                <i class="iconfont icon-user-fill"></i>
+                <span>关于</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/admin/" target="_self">
+                <i class="iconfont icon-pencil"></i>
+                <span>写作后台</span>
+              </a>
+            </li>
+          
+        
+        
+          <li class="nav-item" id="nav-games-btn">
+            <a class="nav-link" href="/games/" target="_self"
+               aria-label="小游戏" title="小游戏">
+              <svg class="nav-svg-ico" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="3.4" r="2"/><path d="M8 5.4v5.1"/><path d="M3.4 13.4h9.2"/><path d="M4.7 13.4l1.5-2.9"/><path d="M11.3 13.4l-1.5-2.9"/></svg><span>小游戏</span>
+            </a>
+          </li>
+        
+        
+          <li class="nav-item" id="search-btn">
+            <a class="nav-link" target="_self" href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
+              <i class="iconfont icon-search"></i>
+            </a>
+          </li>
+          
+        
+        
+          <li class="nav-item" id="color-toggle-btn">
+            <a class="nav-link" target="_self" href="javascript:;" aria-label="Color Toggle">
+              <i class="iconfont icon-dark" id="color-toggle-icon"></i>
+            </a>
+          </li>
+        
+        
+          <li class="nav-item" id="ui-toggle-btn">
+            <a class="nav-link" target="_self" href="javascript:;" role="button"
+               aria-label="界面风格" title="界面风格">
+              <i class="iconfont icon-brush"></i>
+            </a>
+          </li>
+        
+        
+          <li class="nav-item nav-game-only" id="arcade-game-btn">
+            <a class="nav-link" target="_self" href="javascript:;" role="button"
+               aria-label="直接开一局" title="直接开一局：贪吃蛇">
+              <svg class="nav-svg-ico" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="3.4" r="2"/><path d="M8 5.4v5.1"/><path d="M3.4 13.4h9.2"/><path d="M4.7 13.4l1.5-2.9"/><path d="M11.3 13.4l-1.5-2.9"/></svg>
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<!-- Mobile grid menu overlay -->
+<div id="mobile-grid-menu" class="d-lg-none">
+  <div class="mobile-grid-menu-inner">
+    <div class="container">
+      <div class="row">
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-home-fill"></i>
+                  <span>首页</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/columns/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-books"></i>
+                  <span>专栏</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/notes/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-note"></i>
+                  <span>常用公式</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/resources/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-briefcase"></i>
+                  <span>资源</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/archives/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-archive-fill"></i>
+                  <span>归档</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/categories/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-category-fill"></i>
+                  <span>分类</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/tags/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-tags-fill"></i>
+                  <span>标签</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/about/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-user-fill"></i>
+                  <span>关于</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/admin/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-pencil"></i>
+                  <span>写作后台</span>
+                </div>
+              </a>
+            </div>
+          
+        
+        
+          <div class="col-4 mobile-grid-cell" id="mobile-games-btn">
+            <a href="/games/" aria-label="小游戏">
+              <div class="mobile-grid-item">
+                <svg class="nav-svg-ico" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="3.4" r="2"/><path d="M8 5.4v5.1"/><path d="M3.4 13.4h9.2"/><path d="M4.7 13.4l1.5-2.9"/><path d="M11.3 13.4l-1.5-2.9"/></svg>
+                <span>小游戏</span>
+              </div>
+            </a>
+          </div>
+        
+        
+          <div class="col-4 mobile-grid-cell" id="mobile-search-btn">
+            <a href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
+              <div class="mobile-grid-item">
+                <i class="iconfont icon-search"></i>
+                <span>搜索</span>
+              </div>
+            </a>
+          </div>
+        
+        
+          <div class="col-4 mobile-grid-cell" id="mobile-color-toggle-btn"
+               data-label-light="开灯"
+               data-label-dark="关灯">
+            <a href="javascript:;" aria-label="Color Toggle">
+              <div class="mobile-grid-item">
+                <i class="iconfont icon-dark" id="mobile-color-toggle-icon"></i>
+                <span id="mobile-color-toggle-label">关灯</span>
+              </div>
+            </a>
+          </div>
+        
+        
+          <div class="col-4 mobile-grid-cell" id="mobile-ui-toggle-btn">
+            <a href="javascript:;" aria-label="界面风格">
+              <div class="mobile-grid-item">
+                <i class="iconfont icon-brush"></i>
+                <span>界面风格</span>
+              </div>
+            </a>
+          </div>
+        
+        
+          <div class="col-4 mobile-grid-cell nav-game-only" id="mobile-arcade-game-btn">
+            <a href="javascript:;" aria-label="直接开一局">
+              <div class="mobile-grid-item">
+                <svg class="nav-svg-ico" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="3.4" r="2"/><path d="M8 5.4v5.1"/><path d="M3.4 13.4h9.2"/><path d="M4.7 13.4l1.5-2.9"/><path d="M11.3 13.4l-1.5-2.9"/></svg>
+                <span>开一局</span>
+              </div>
+            </a>
+          </div>
+        
+      </div>
+    </div>
+  </div>
+</div>
+
+  
+
+<div id="banner" class="banner" parallax=true
+     style="background: url('/img/default.png') no-repeat center center; background-size: cover;">
+  <div class="full-bg-img">
+    <div class="mask flex-center" style="background-color: rgba(0, 0, 0, 0.3)">
+      <div class="banner-text text-center fade-in-up">
+        <div class="h2">
+          
+            <span id="subtitle" data-typed-text="【网络协议安全】（十九）IPv6 的安全机制与攻击面"></span>
+          
+        </div>
+
+        
+          
+  <div class="mt-3">
+    
+    
+      <span class="post-meta">
+        <i class="iconfont icon-date-fill" aria-hidden="true"></i>
+        <time datetime="2026-12-07 18:56" pubdate>
+          2026年12月7日 晚上
+        </time>
+      </span>
+    
+  </div>
+
+  <div class="mt-1">
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-chart"></i>
+        
+          4.1k 字
+        
+      </span>
+    
+
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-clock-fill"></i>
+        
+        
+        
+          35 分钟
+        
+      </span>
+    
+
+    
+    
+  </div>
+
+
+        
+      </div>
+
+      
+    </div>
+  </div>
+</div>
+
+
+
+</div>
+
+  </header>
+
+  <main>
+    
+    
+      
+
+<div class="container-fluid nopadding-x">
+  <div class="row nomargin-x">
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+
+    </div>
+
+    <div class="col-lg-8 nopadding-x-md">
+      <div class="container nopadding-x-md" id="board-ctn">
+        <div id="board">
+          <article class="post-content mx-auto">
+            <h1 id="seo-header">【网络协议安全】（十九）IPv6 的安全机制与攻击面</h1>
+            
+            
+              <div class="markdown-body">
+                
+                <h1 id="IPv6-的安全机制与攻击面"><a class="headerlink" href="#IPv6-的安全机制与攻击面"></a>IPv6 的安全机制与攻击面</h1>
+<p><strong>标签：</strong> #网络协议安全 #IPv6 #SAVI #RA-Guard #SEND #RH0 #扩展报头</p>
+<p>对应第 3 章中册 P48–70。只列考点。</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>考点</th>
+<th>考法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>IPv6 的六项安全改进</td>
+<td>简答（必考）</td>
+</tr>
+<tr>
+<td>2</td>
+<td>真实源地址的三重含义与三个层次</td>
+<td>填空、简答</td>
+</tr>
+<tr>
+<td>3</td>
+<td>防扫描为什么成立（2 的 64 次方）</td>
+<td>简答</td>
+</tr>
+<tr>
+<td>4</td>
+<td>防止放大与防止碎片的机制</td>
+<td>简答</td>
+</tr>
+<tr>
+<td>5</td>
+<td>ICMPv6 的四类威胁与应对</td>
+<td>简答</td>
+</tr>
+<tr>
+<td>6</td>
+<td>NDP 的两类攻击（中间人、泛洪）与三种应对</td>
+<td>简答（必考）</td>
+</tr>
+<tr>
+<td>7</td>
+<td>三类扩展报头各自的威胁</td>
+<td>选择、辨析</td>
+</tr>
+<tr>
+<td>8</td>
+<td>IPv6 对防火墙、IDS 的影响</td>
+<td>简答</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="一、六项安全改进"><a class="headerlink" href="#一、六项安全改进"></a>一、六项安全改进</h2>
+<table>
+<thead>
+<tr>
+<th>改进</th>
+<th>要点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>端到端 IPSec</strong></td>
+<td>IPSec 集成进协议，用 <strong>AH、ESP 两个扩展头</strong>实现加密与验证；AH 管完整性与身份，ESP 再加加密；<strong>限制使用 NAT</strong>，中间设备只需透明转发带 IPSec 扩展头的报文，转发压力小</td>
+</tr>
+<tr>
+<td><strong>真实源地址检查</strong></td>
+<td>接入路由器对用户做源地址检查，验证客户地址合法性</td>
+</tr>
+<tr>
+<td><strong>防扫描</strong></td>
+<td>前缀 64 位时一个子网有 <strong>2^64</strong> 个地址，按 10M/s 扫完要 <strong>5 万年</strong></td>
+</tr>
+<tr>
+<td><strong>可溯源</strong></td>
+<td>地址资源充足，<strong>不需要 NAT</strong>，每个终端都能有独立地址并与用户信息绑定</td>
+</tr>
+<tr>
+<td><strong>防放大</strong></td>
+<td><strong>没有广播</strong>，ICMPv6 不响应广播地址；只需在网络边缘过滤组播包</td>
+</tr>
+<tr>
+<td><strong>防碎片</strong></td>
+<td>用 <strong>PMTUD</strong> 禁止分片；<strong>MTU 小于 1280 字节的包视为非法</strong>（最后一片除外），直接丢弃</td>
+</tr>
+</tbody>
+</table>
+<p><strong>真实源地址的三重含义</strong>：<strong>经授权的、唯一的、可追溯的</strong>。</p>
+<p><strong>源地址验证体系三个层次</strong>：<strong>接入网（Access Network）、区域内（Intra-AS）、区域间（Inter-AS）</strong>；三个粒度：<strong>主机 IP 地址、IP 地址前缀、自治域</strong>。</p>
+<p><strong>SAVI</strong>（源地址验证改进）在接入网的做法三步：交换机监听地址分配过程的 <strong>ND 消息（RA/NS/NA/DAD）</strong> → <strong>生成绑定表</strong> → 对数据报文<strong>做源地址检查</strong>。</p>
+<h2 id="二、ICMPv6-的安全威胁"><a class="headerlink" href="#二、ICMPv6-的安全威胁"></a>二、ICMPv6 的安全威胁</h2>
+<table>
+<thead>
+<tr>
+<th>威胁</th>
+<th>构造</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>链路扫描</td>
+<td>向 <strong>FF02::1</strong> 发 Echo Request，靠收到的 Echo Reply 判断存活</td>
+</tr>
+<tr>
+<td>Smurf 型放大</td>
+<td>以<strong>目标节点为源地址</strong>、向 <strong>FF02::1</strong> 发 Echo Request</td>
+</tr>
+<tr>
+<td>降速</td>
+<td>发 <strong>Packet Too Big（类型 2）</strong>，让接收方把 MTU 调小</td>
+</tr>
+<tr>
+<td>破坏会话</td>
+<td>发大量 ICMPv6 包、错误消息，导致会话被丢弃，形成 DoS</td>
+</tr>
+<tr>
+<td>主机扫描</td>
+<td>发格式不正确的消息，刺激主机产生响应，从而发现目标</td>
+</tr>
+</tbody>
+</table>
+<p><strong>应对</strong>：交换机每个物理端口<strong>设置流量限制</strong>，超出丢弃；防火墙/边界路由器<strong>启动 ICMPv6 过滤</strong>；路由器<strong>拒绝转发带组播地址的 ICMPv6 Echo Request</strong>。</p>
+<h2 id="三、NDP-攻击"><a class="headerlink" href="#三、NDP-攻击"></a>三、NDP 攻击</h2>
+<table>
+<thead>
+<tr>
+<th>攻击</th>
+<th>手法</th>
+<th>前提</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>中间人</strong>（类似 ARP 欺骗）</td>
+<td>伪造 <strong>NA</strong> 把攻击者链路层地址说成别人的；伪造 <strong>RA</strong> 改目标节点的默认网关</td>
+<td>未部署 SAVI、未启用 RA Guard</td>
+</tr>
+<tr>
+<td><strong>泛洪</strong></td>
+<td>伪造大量<strong>不同前缀</strong>的 RA 打向 <strong>FF02::1</strong>，接收方不断更新前缀，<strong>消耗大量 CPU</strong></td>
+<td>同上</td>
+</tr>
+</tbody>
+</table>
+<p><strong>三种应对</strong>：</p>
+<ol>
+<li><strong>RA Guard</strong>（RFC 7113）：<strong>阻断非信任端口的 RA 报文转发</strong>，在攻击包到达目标前就在二层设备上拦掉；</li>
+<li><strong>SEND</strong>（安全邻居发现）：每个节点有一对公私钥和邻居扩展选项，<strong>接口标识由前缀与公钥计算</strong>（不能自选）；用<strong>时间戳 + Nonce</strong> 抗重放，用 <strong>CGA（密码生成地址）+ RSA 签名</strong>验证数据源。缺点是<strong>系统与设备支持十分有限</strong>；</li>
+<li>用 <strong>ACL 或空路由</strong>限制对地址空间中未分配部分的访问，防止攻击者迫使路由解析未使用地址。</li>
+</ol>
+<h2 id="四、扩展报头的安全"><a class="headerlink" href="#四、扩展报头的安全"></a>四、扩展报头的安全</h2>
+<table>
+<thead>
+<tr>
+<th>报头</th>
+<th>威胁</th>
+<th>应对</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>下一包头字段</strong></td>
+<td>设为畸形值 → <strong>DoS</strong></td>
+<td>校验取值</td>
+</tr>
+<tr>
+<td><strong>扩展头数量</strong></td>
+<td>协议<strong>不限数量</strong>、同类可重复出现；构造海量扩展头让防火墙耗尽资源解析，影响转发性能</td>
+<td><strong>限制扩展头总数与同类型数目</strong></td>
+</tr>
+<tr>
+<td><strong>逐跳选项报头</strong></td>
+<td>路径上<strong>每台路由器都要读取处理</strong>，大量携带路由提示选项的包会耗尽链路路由器资源，形成 DoS</td>
+<td><strong>限制路由器处理这类包的数量</strong></td>
+</tr>
+<tr>
+<td><strong>路由报头 RH0</strong></td>
+<td>允许在路由头中<strong>多次填入同一地址</strong>，流量在两台路由器/主机间<strong>反复转发</strong>；可伪装合法用户收回报文</td>
+<td><strong>丢弃所有 RH0</strong>，升级到 <strong>RH2</strong>（只容纳一个地址）</td>
+</tr>
+<tr>
+<td><strong>目的选项报头</strong></td>
+<td>移动 IPv6 数据<strong>明文传输</strong>，可嗅探通信节点、转交地址、家乡地址、家乡代理；可拦截绑定更新改转交地址；移动节点标识符暴露家乡归属，便于锁定目标</td>
+<td><strong>开启 IPSec</strong> 加密</td>
+</tr>
+</tbody>
+</table>
+<h2 id="五、对安全硬件的影响"><a class="headerlink" href="#五、对安全硬件的影响"></a>五、对安全硬件的影响</h2>
+<table>
+<thead>
+<tr>
+<th>设备</th>
+<th>影响</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>防火墙</strong></td>
+<td>必须解析<strong>基本首部与全部扩展首部</strong>才能拿到传输层/应用层信息，策略比 IPv4 复杂，负担加重、性能下降；若报文启用了加密，<strong>包过滤防火墙看不到 TCP/UDP 端口</strong>，无法判断是否放行</td>
+</tr>
+<tr>
+<td><strong>IDS / IPS</strong></td>
+<td>加密后无法提取分析载荷，无法取得 TCP/UDP 信息；即便只用 AH，<strong>ICV 是变长字段</strong>，检测引擎定位不了内容检查的起点</td>
+</tr>
+</tbody>
+</table>
+<h2 id="六、易错辨析"><a class="headerlink" href="#六、易错辨析"></a>六、易错辨析</h2>
+<table>
+<thead>
+<tr>
+<th>错误说法</th>
+<th>判据</th>
+<th>反例</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>&quot;IPv6 天生安全，不需要额外防护&quot;</td>
+<td>只是<strong>改进</strong>，攻击面仍在</td>
+<td>NDP 欺骗、扩展报头 DoS 都存在</td>
+</tr>
+<tr>
+<td>&quot;IPv6 也对广播做 Smurf&quot;</td>
+<td>IPv6 <strong>没有广播</strong></td>
+<td>用 FF02::1 全节点多播做变种</td>
+</tr>
+<tr>
+<td>&quot;MTU 越小越安全&quot;</td>
+<td>小于 <strong>1280</strong> 视为非法</td>
+<td>攻击者可发 Packet Too Big 把 MTU 压小</td>
+</tr>
+<tr>
+<td>&quot;RH0 只是路由选项，无害&quot;</td>
+<td>可让流量<strong>反复转发</strong></td>
+<td>必须丢弃 RH0，用 RH2</td>
+</tr>
+<tr>
+<td>&quot;扩展报头越多越灵活&quot;</td>
+<td>数量<strong>无限制就是漏洞</strong></td>
+<td>海量扩展头拖垮防火墙</td>
+</tr>
+<tr>
+<td>&quot;SEND 能彻底解决 NDP 欺骗&quot;</td>
+<td>支持<strong>十分有限</strong></td>
+<td>多数设备根本没部署</td>
+</tr>
+<tr>
+<td>&quot;RA Guard 要等报文到主机再拦&quot;</td>
+<td>在<strong>二层设备</strong>上提前阻断</td>
+<td>非信任端口的 RA 直接不放行</td>
+</tr>
+<tr>
+<td>&quot;IPSec 加密后防火墙照样看端口&quot;</td>
+<td>包过滤<strong>看不到端口</strong></td>
+<td>只能放行或按地址粗过滤</td>
+</tr>
+</tbody>
+</table>
+<h2 id="七、自测（50-题）"><a class="headerlink" href="#七、自测（50-题）"></a>七、自测（50 题）</h2>
+<p><strong>15 道选择题</strong>、<strong>10 道判断题</strong>、<strong>16 道填空题</strong>、<strong>9 道简答题</strong>。</p>
+<h3 id="选择题"><a class="headerlink" href="#选择题"></a>选择题</h3>
+<div class="rl-quiz" data-quiz="nps19"></div>
+<h3 id="判断题"><a class="headerlink" href="#判断题"></a>判断题</h3>
+<details class="ly-fold">
+<summary>10 道判断题</summary>
+<p><strong>1.</strong> IPv6 集成了 IPSec，用 AH 和 ESP 两个扩展头实现加密与验证。</p>
+<p><strong>2.</strong> IPv6 地址空间大，因此扫描攻击完全不可能奏效。</p>
+<p><strong>3.</strong> IPv6 网络不需要部署 NAT。</p>
+<p><strong>4.</strong> IPv6 的 MTU 小于 1280 字节的报文被视为非法。</p>
+<p><strong>5.</strong> IPv6 仍然保留广播地址，因此同样存在 Smurf 攻击。</p>
+<p><strong>6.</strong> RA Guard 在二层设备上阻断非信任端口的 RA 报文。</p>
+<p><strong>7.</strong> SEND 用时间戳和 Nonce 抵御重放攻击。</p>
+<p><strong>8.</strong> 目的选项报头的威胁之一是移动 IPv6 数据明文传输。</p>
+<p><strong>9.</strong> 启用 IPSec 加密后，包过滤防火墙仍能读到 TCP 端口号。</p>
+<p><strong>10.</strong> AH 的 ICV 是定长字段，不影响检测引擎定位内容。</p>
+<hr>
+<p><strong>答案</strong></p>
+<ol>
+<li>对。</li>
+<li>错。扫描成本极高，但链路本地扫描、格式错误消息探测仍可行。</li>
+<li>对。</li>
+<li>对。</li>
+<li>错。IPv6 取消了广播地址。</li>
+<li>对。</li>
+<li>对。</li>
+<li>对。</li>
+<li>错。加密后看不到端口。</li>
+<li>错。ICV 是变长字段。</li>
+</ol>
+</details>
+<h3 id="填空题"><a class="headerlink" href="#填空题"></a>填空题</h3>
+<details class="ly-fold">
+<summary>16 道填空题</summary>
+<p><strong>1.</strong> IPv6 用 ______ 和 ______ 两个扩展头实现 IPSec 功能。</p>
+<p><strong>2.</strong> 前缀 64 位时，一个子网有 ______ 个地址。</p>
+<p><strong>3.</strong> 真实源地址的三重含义：<strong><strong><strong>、</strong></strong></strong>、______。</p>
+<p><strong>4.</strong> 源地址验证的三个层次：<strong><strong><strong>、</strong></strong></strong>、______。</p>
+<p><strong>5.</strong> 源地址验证的三个粒度：<strong><strong><strong>、</strong></strong></strong>、______。</p>
+<p><strong>6.</strong> SAVI 的三步：监听 ______ 消息、生成 ______、对数据报文做 ______。</p>
+<p><strong>7.</strong> 防碎片依靠 ______，MTU 小于 ______ 字节的包视为非法。</p>
+<p><strong>8.</strong> ICMPv6 中&quot;报文过大&quot;的类型值是 ______。</p>
+<p><strong>9.</strong> 向 ______ 发 Echo Request 可实现本地链路扫描。</p>
+<p><strong>10.</strong> NDP 中间人攻击靠伪造 ______（地址欺骗）和 ______（网关欺骗）报文。</p>
+<p><strong>11.</strong> NDP 泛洪攻击向 ______ 发送大量不同前缀的 RA。</p>
+<p><strong>12.</strong> 防 RA 攻击的 RFC 是 ______，机制名为 ______。</p>
+<p><strong>13.</strong> SEND 用 ______ 与 ______ 抵御重放，用 ______ 与 RSA 签名验证数据源。</p>
+<p><strong>14.</strong> 路由报头 RH0 的问题是允许 ______，应升级为 ______。</p>
+<p><strong>15.</strong> 逐跳选项报头的威胁是路径上每台 ______ 都要处理。</p>
+<p><strong>16.</strong> IPv6 使包过滤防火墙看不到 ______，使 IDS 无法定位 ______。</p>
+<hr>
+<p><strong>答案</strong></p>
+<ol>
+<li>AH；ESP。</li>
+<li>2^64。</li>
+<li>经授权的；唯一的；可追溯的。</li>
+<li>接入网；区域内（Intra-AS）；区域间（Inter-AS）。</li>
+<li>主机 IP 地址；IP 地址前缀；自治域。</li>
+<li>ND；绑定表；源地址检查。</li>
+<li>PMTUD；1280。</li>
+<li>2。</li>
+<li>FF02::1。</li>
+<li>NA；RA。</li>
+<li>FF02::1。</li>
+<li>RFC 7113；RA Guard。</li>
+<li>时间戳；Nonce；CGA（密码生成地址）。</li>
+<li>在路由头中多次填入同一地址；RH2。</li>
+<li>路由器。</li>
+<li>TCP/UDP 端口号；内容检查的起点。</li>
+</ol>
+</details>
+<h3 id="简答题"><a class="headerlink" href="#简答题"></a>简答题</h3>
+<details class="ly-fold">
+<summary>9 道简答题</summary>
+<p><strong>1.</strong> IPv6 的六项安全改进是什么？</p>
+<p><strong>2.</strong> IPv6 为什么能&quot;防扫描&quot;？</p>
+<p><strong>3.</strong> 真实源地址的三重含义与三层验证体系是什么？</p>
+<p><strong>4.</strong> SAVI 的工作过程是怎样的？</p>
+<p><strong>5.</strong> ICMPv6 有哪些安全威胁？怎么应对？</p>
+<p><strong>6.</strong> NDP 的两类攻击是什么？三种应对手段分别是什么？</p>
+<p><strong>7.</strong> 三类扩展报头各自的威胁与应对是什么？</p>
+<p><strong>8.</strong> IPv6 对防火墙有什么影响？</p>
+<p><strong>9.</strong> IPv6 对 IDS/IPS 有什么影响？</p>
+<hr>
+<p><strong>答案</strong></p>
+<ol>
+<li>端到端 IPSec、真实源地址检查、防扫描、可溯源、防网络放大、防碎片。</li>
+<li>前缀 64 位时子网内有 2^64 个地址，按 10M/s 遍历需 5 万年，扫描代价大到不可行，也间接抑制蠕虫扩散。</li>
+<li>三重含义：经授权、唯一、可追溯；三层：接入网、区域内、区域间；三粒度：主机地址、前缀、自治域。</li>
+<li>交换机监听 ND 消息（RA/NS/NA/DAD）→ 生成地址与端口的绑定表 → 对数据报文做源地址检查，不符合绑定的丢弃。</li>
+<li>威胁：FF02::1 链路扫描、以目标为源的 Smurf、Packet Too Big 降 MTU、过量/错误消息破坏会话、畸形消息探测主机。应对：端口限速、边界过滤 ICMPv6、拒绝转发带组播地址的 Echo Request。</li>
+<li>攻击：伪造 NA/RA 做中间人；伪造大量不同前缀 RA 泛洪消耗 CPU。应对：RA Guard 阻断非信任端口 RA、SEND（CGA + RSA 签名、时间戳与 Nonce 抗重放）、ACL/空路由限制未分配地址空间。</li>
+<li>下一包头畸形值致 DoS；扩展头数量无限制致解析资源耗尽（限制数量）；逐跳选项每跳都要处理（限制处理数量）；RH0 可重复填同一地址致流量反复转发（丢弃 RH0、用 RH2）；目的选项在移动 IPv6 中明文可嗅探（启用 IPSec）。</li>
+<li>必须解析基本首部与全部扩展首部才能取到上层信息，策略更复杂、性能下降；加密后看不到端口，无法按端口放行。</li>
+<li>加密数据无法分析，取不到 TCP/UDP 信息；即使只有 AH，ICV 变长也会让检测引擎无法确定内容检查起点。</li>
+</ol>
+</details>
+
+                
+              </div>
+            
+
+            
+
+            <hr/>
+            <div>
+              <div class="post-metas my-3">
+  
+    <div class="post-meta mr-3 d-flex align-items-center">
+      <i class="iconfont icon-category"></i>
+      
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/%E7%BD%91%E7%BB%9C%E5%8D%8F%E8%AE%AE%E5%AE%89%E5%85%A8/" class="category-chain-item">网络协议安全</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+    </div>
+  
+  
+</div>
+
+
+              
+  
+
+  <div class="license-box my-3">
+    <div class="license-title">
+      <div>【网络协议安全】（十九）IPv6 的安全机制与攻击面</div>
+      <div>https://lyzeromoon.github.io/2026/12/07/网络协议安全十九IPv6安全机制与问题/</div>
+    </div>
+    <div class="license-meta">
+      
+        <div class="license-meta-item">
+          <div>作者</div>
+          <div>LyZeroMoon</div>
+        </div>
+      
+      
+        <div class="license-meta-item license-meta-date">
+          <div>发布于</div>
+          <div>2026年12月7日</div>
+        </div>
+      
+      
+      
+        <div class="license-meta-item">
+          <div>许可协议</div>
+          <div>
+            
+              
+              
+                <a class="print-no-link" target="_blank" href="https://creativecommons.org/licenses/by/4.0/">
+                  <span class="hint--top hint--rounded" aria-label="BY - 署名">
+                    <i class="iconfont icon-cc-by"></i>
+                  </span>
+                </a>
+              
+            
+          </div>
+        </div>
+      
+    </div>
+    <div class="license-icon iconfont"></div>
+  </div>
+
+
+
+              
+                <div class="post-prevnext my-3">
+                  
+                  
+                  <article class="post-prev col-6">
+                    
+                      <a href="/2026/12/07/%E7%BD%91%E7%BB%9C%E5%8D%8F%E8%AE%AE%E5%AE%89%E5%85%A8%E5%8D%81%E5%85%ABIPv6%E5%9C%B0%E5%9D%80%E4%B8%8ENDP/" title="【网络协议安全】（十八）IPv6 地址、ICMPv6 与 NDP">
+                        <i class="iconfont icon-arrowleft"></i>
+                        <span class="hidden-mobile">【网络协议安全】（十八）IPv6 地址、ICMPv6 与 NDP</span>
+                        <span class="visible-mobile">上一篇</span>
+                      </a>
+                    
+                  </article>
+                  <article class="post-next col-6">
+                    
+                      <a href="/2026/12/07/%E7%BD%91%E7%BB%9C%E5%8D%8F%E8%AE%AE%E5%AE%89%E5%85%A8%E4%BA%8C%E5%8D%81DHCP%E4%B8%8EDHCP%E6%AC%BA%E9%AA%97/" title="【网络协议安全】（二十）BOOTP、DHCP 与 DHCP 欺骗">
+                        <span class="hidden-mobile">【网络协议安全】（二十）BOOTP、DHCP 与 DHCP 欺骗</span>
+                        <span class="visible-mobile">下一篇</span>
+                        <i class="iconfont icon-arrowright"></i>
+                      </a>
+                    
+                  </article>
+                </div>
+              
+            </div>
+
+            
+  
+  
+    <article id="comments" lazyload>
+      
+    <div id="giscus" class="giscus"></div>
+    <script type="text/javascript">
+      Fluid.utils.loadComments('#giscus', function() {
+        var options = {"repo":"LyZeroMoon/LyZeroMoon.github.io","repo-id":"R_kgDOVHG-_g","category":"General","category-id":"DIC_kwDOVHG-_s4DIUgl","theme-light":"light","theme-dark":"dark","mapping":"pathname","reactions-enabled":1,"emit-metadata":0,"input-position":"top","lang":"zh-CN"};
+        var attributes = {};
+        for (let option in options) {
+          if (!option.startsWith('theme-')) {
+            var key = option.startsWith('data-') ? option : 'data-' + option;
+            attributes[key] = options[option];
+          }
+        }
+        var light = 'light';
+        var dark = 'dark';
+        window.GiscusThemeLight = light;
+        window.GiscusThemeDark = dark;
+        attributes['data-theme'] = document.documentElement.getAttribute('data-user-color-scheme') === 'dark' ? dark : light;
+        for (let attribute in attributes) {
+          var value = attributes[attribute];
+          if (value === undefined || value === null || value === '') {
+            delete attributes[attribute];
+          }
+        }
+        var s = document.createElement('script');
+        s.setAttribute('src', 'https://giscus.app/client.js');
+        s.setAttribute('crossorigin', 'anonymous');
+        for (let attribute in attributes) {
+          s.setAttribute(attribute, attributes[attribute]);
+        }
+        var ss = document.getElementsByTagName('script');
+        var e = ss.length > 0 ? ss[ss.length - 1] : document.head || document.documentElement;
+        e.parentNode.insertBefore(s, e.nextSibling);
+      });
+    </script>
+    <noscript>Please enable JavaScript to view the comments</noscript>
+
+
+    </article>
+  
+
+
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+  <aside class="sidebar" style="margin-left: -1rem">
+    <div id="toc">
+  <p class="toc-header">
+    <i class="iconfont icon-list"></i>
+    <span>目录</span>
+  </p>
+  <div class="toc-body" id="toc-body"></div>
+</div>
+
+
+
+  </aside>
+
+
+    </div>
+  </div>
+</div>
+
+
+
+<nav class="psn" aria-label="文章翻页">
+  
+  <a class="psn-item psn-prev" href="/2026/12/07/%E7%BD%91%E7%BB%9C%E5%8D%8F%E8%AE%AE%E5%AE%89%E5%85%A8%E5%8D%81%E5%85%ABIPv6%E5%9C%B0%E5%9D%80%E4%B8%8ENDP/"
+     title="上一篇：【网络协议安全】（十八）IPv6 地址、ICMPv6 与 NDP" aria-label="上一篇：【网络协议安全】（十八）IPv6 地址、ICMPv6 与 NDP">
+    <span class="psn-btn">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg>
+    </span>
+    <span class="psn-tip"><b>上一篇</b><em>【网络协议安全】（十八）IPv6 地址、ICMPv6 与 NDP</em></span>
+  </a>
+  
+  
+  <a class="psn-item psn-next" href="/2026/12/07/%E7%BD%91%E7%BB%9C%E5%8D%8F%E8%AE%AE%E5%AE%89%E5%85%A8%E4%BA%8C%E5%8D%81DHCP%E4%B8%8EDHCP%E6%AC%BA%E9%AA%97/"
+     title="下一篇：【网络协议安全】（二十）BOOTP、DHCP 与 DHCP 欺骗" aria-label="下一篇：【网络协议安全】（二十）BOOTP、DHCP 与 DHCP 欺骗">
+    <span class="psn-tip"><b>下一篇</b><em>【网络协议安全】（二十）BOOTP、DHCP 与 DHCP 欺骗</em></span>
+    <span class="psn-btn">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+    </span>
+  </a>
+  
+</nav>
+
+
+
+
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+  
+  
+
+
+
+
+
+
+
+
+    
+
+    
+      <a id="scroll-top-button" aria-label="TOP" href="#" role="button">
+        <i class="iconfont icon-arrowup" aria-hidden="true"></i>
+      </a>
+    
+
+    
+      <div class="modal fade" id="modalSearch" tabindex="-1" role="dialog" aria-labelledby="ModalLabel"
+     aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header text-center">
+        <h4 class="modal-title w-100 font-weight-bold">搜索</h4>
+        <button type="button" id="local-search-close" class="close" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body mx-3">
+        <div class="md-form mb-5">
+          <input type="text" id="local-search-input" class="form-control validate">
+          <label data-error="x" data-success="v" for="local-search-input">关键词</label>
+        </div>
+        <div class="list-group" id="local-search-result"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+    
+
+    
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+  
+    <div class="footer-content">
+       <a href="/atom.xml" target="_blank" rel="noopener" title="订阅本站更新"><i class="iconfont icon-rss"></i> RSS 订阅</a> &nbsp;·&nbsp; <a href="https://hexo.io" target="_blank" rel="nofollow noopener"><span>Hexo</span></a> <i class="iconfont icon-love"></i> <a href="https://github.com/fluid-dev/hexo-theme-fluid" target="_blank" rel="nofollow noopener"><span>Fluid</span></a> 
+    </div>
+  
+  
+  
+</div>
+
+  </footer>
+
+  <!-- Scripts -->
+  
+  <script  src="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.js" ></script>
+  <link  rel="stylesheet" href="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.css" />
+
+  <script>
+    NProgress.configure({"showSpinner":false,"trickleSpeed":100})
+    NProgress.start()
+    window.addEventListener('load', function() {
+      NProgress.done();
+    })
+  </script>
+
+
+<script  src="https://lib.baomitu.com/jquery/3.6.4/jquery.min.js" ></script>
+<script  src="https://lib.baomitu.com/twitter-bootstrap/4.6.1/js/bootstrap.min.js" ></script>
+<script  src="/js/events.js" ></script>
+<script  src="/js/plugins.js" ></script>
+
+
+
+  <script  src="https://lib.baomitu.com/typed.js/2.0.12/typed.min.js" ></script>
+  <script>
+    (function (window, document) {
+      var typing = Fluid.plugins.typing;
+      var subtitle = document.getElementById('subtitle');
+      if (!subtitle || !typing) {
+        return;
+      }
+      var text = subtitle.getAttribute('data-typed-text');
+      
+        typing(text);
+      
+    })(window, document);
+  </script>
+
+
+
+
+  
+    <script  src="/js/img-lazyload.js" ></script>
+  
+
+
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/tocbot/4.20.1/tocbot.min.js', function() {
+    var toc = jQuery('#toc');
+    if (toc.length === 0 || !window.tocbot) { return; }
+    var boardCtn = jQuery('#board-ctn');
+    var boardTop = boardCtn.offset().top;
+
+    function isExpandAllEnabled() {
+      return CONFIG.toc && CONFIG.toc.expand_all === true;
+    }
+    function expandAllToc() {
+      if (!isExpandAllEnabled()) { return; }
+      jQuery('#toc-body .tocbot-is-collapsed').removeClass('tocbot-is-collapsed');
+    }
+    function updateTocToggle($li, $childList) {
+      var $toggle = $li.children('.toc-toggle');
+      if ($toggle.length === 0) { return; }
+      var collapsed = $childList.hasClass('tocbot-is-collapsed');
+      $toggle
+        .toggleClass('toc-toggle-collapsed', collapsed)
+        .toggleClass('toc-toggle-expanded', !collapsed);
+    }
+    function bindTocToggle() {
+      if (!isExpandAllEnabled()) { return; }
+      jQuery('#toc-body .toc-list-item').each(function() {
+        var $li = jQuery(this);
+        var $childList = $li.children('ol');
+        if ($childList.length === 0) {
+          if ($li.children('.toc-toggle').length === 0) {
+            $li.prepend('<span class="toc-toggle toc-toggle-placeholder" aria-hidden="true">›</span>');
+          }
+          return;
+        }
+
+        if ($li.children('.toc-toggle').length === 0) {
+          $li.prepend('<span class="toc-toggle toc-toggle-expanded" aria-hidden="true">›</span>');
+        }
+        updateTocToggle($li, $childList);
+      });
+      jQuery('#toc-body').off('click.tocToggle').on('click.tocToggle', '.toc-toggle', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var $li = jQuery(this).parent('.toc-list-item');
+        var $childList = $li.children('ol');
+        if ($childList.length === 0) { return; }
+        $childList.toggleClass('tocbot-is-collapsed');
+        updateTocToggle($li, $childList);
+      });
+      if (!window.__tocToggleObserver) {
+        window.__tocToggleObserver = new MutationObserver(function(mutations) {
+          mutations.forEach(function(mutation) {
+            if (mutation.type !== 'attributes' || mutation.attributeName !== 'class') { return; }
+            var $list = jQuery(mutation.target);
+            var $li = $list.parent('.toc-list-item');
+            if ($li.length === 0) { return; }
+            updateTocToggle($li, $list);
+          });
+        });
+        jQuery('#toc-body ol').each(function() {
+          window.__tocToggleObserver.observe(this, { attributes: true });
+        });
+      }
+    }
+    var tocConfig = Object.assign({
+      tocSelector     : '#toc-body',
+      contentSelector : '.markdown-body',
+      linkClass       : 'tocbot-link',
+      activeLinkClass : 'tocbot-active-link',
+      listClass       : 'tocbot-list',
+      isCollapsedClass: 'tocbot-is-collapsed',
+      collapsibleClass: 'tocbot-is-collapsible',
+      scrollSmooth    : true,
+      includeTitleTags: true,
+      headingsOffset  : -boardTop,
+    }, CONFIG.toc);
+    if (isExpandAllEnabled()) {
+      tocConfig.collapseDepth = 6;
+    }
+    window.tocbot.init(tocConfig);
+    if (toc.find('.toc-list-item').length > 0) {
+      toc.css('visibility', 'visible');
+    }
+    expandAllToc();
+    bindTocToggle();
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('tocbot' in window) {
+        tocbot.refresh();
+        var toc = jQuery('#toc');
+        if (toc.length === 0 || !tocbot) {
+          return;
+        }
+        if (toc.find('.toc-list-item').length > 0) {
+          toc.css('visibility', 'visible');
+        }
+        expandAllToc();
+        bindTocToggle();
+      }
+    });
+  });
+</script>
+
+
+  <script src=https://lib.baomitu.com/clipboard.js/2.0.11/clipboard.min.js></script>
+
+  <script>Fluid.plugins.codeWidget();</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/anchor-js/5.0.0/anchor.min.js', function() {
+    window.anchors.options = {
+      placement: CONFIG.anchorjs.placement,
+      visible  : CONFIG.anchorjs.visible
+    };
+    if (CONFIG.anchorjs.icon) {
+      window.anchors.options.icon = CONFIG.anchorjs.icon;
+    }
+    var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+    var res = [];
+    for (var item of el) {
+      res.push('.markdown-body > ' + item.trim());
+    }
+    if (CONFIG.anchorjs.placement === 'left') {
+      window.anchors.options.class = 'anchorjs-link-left';
+    }
+    window.anchors.add(res.join(', '));
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('anchors' in window) {
+        anchors.removeAll();
+        var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+        var res = [];
+        for (var item of el) {
+          res.push('.markdown-body > ' + item.trim());
+        }
+        if (CONFIG.anchorjs.placement === 'left') {
+          anchors.options.class = 'anchorjs-link-left';
+        }
+        anchors.add(res.join(', '));
+      }
+    });
+  });
+</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.js', function() {
+    Fluid.plugins.fancyBox();
+  });
+</script>
+
+
+  <script>Fluid.plugins.imageCaption();</script>
+
+  <script  src="/js/local-search.js" ></script>
+
+
+
+
+  
+<script src="/js/skins.js"></script>
+<script src="/js/games-hub.js"></script>
+<script src="/js/column-order.js"></script>
+<script src="/js/xmas.js"></script>
+
+
+
+<!-- 主题的启动项，将它保持在最底部 -->
+<!-- the boot of the theme, keep it at the bottom -->
+<script  src="/js/boot.js" ></script>
+
+
+  
+
+  <noscript>
+    <div class="noscript-warning">博客在允许 JavaScript 运行的环境下浏览效果更佳</div>
+  </noscript>
+</body>
+</html>

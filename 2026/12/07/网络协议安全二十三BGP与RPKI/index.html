@@ -1,0 +1,1588 @@
+
+
+<!DOCTYPE html>
+<html lang="zh-CN" data-default-color-scheme=auto>
+
+
+
+<head>
+  <meta charset="UTF-8">
+
+  <!-- 皮肤：越早越好，必须排在样式表之前。localStorage 里存着访客的选择，
+       没有记录（或记录已失效）就用站点默认值。 -->
+  <script>
+    window.LY_UI = {"default":"xmas","force":true,"allowSwitch":true,"game":true,"siteTitle":"\"零月小站\"","skins":[{"id":"default","name":"经典","desc":"Fluid 原味，干净克制","accent":"#2f4154","accent2":"#f6f8fa","game":false},{"id":"ink","name":"墨韵","desc":"暖纸底、衬线字、朱砂点缀","accent":"#2b2620","accent2":"#f3eee4","game":false},{"id":"midnight","name":"深海","desc":"深蓝夜色，为长时间阅读而调","accent":"#16324a","accent2":"#eef3f9","game":false},{"id":"glass","name":"玻璃","desc":"毛玻璃卡片 + 渐变背景","accent":"#5b7cfa","accent2":"#eef2ff","game":false},{"id":"sakura","name":"樱雾","desc":"粉紫柔和，轻盈通透","accent":"#7a4a63","accent2":"#fdf2f6","game":false},{"id":"terminal","name":"终端","desc":"等宽字体与磷光绿，极客风","accent":"#0f1a14","accent2":"#e8f5ec","game":false},{"id":"retro","name":"复古","desc":"Windows 95 视窗，青色桌面与立体边框","accent":"#008080","accent2":"#c0c0c0","game":false},{"id":"arcade","name":"街机","desc":"霓虹街机 + CRT 扫描线，附赠贪吃蛇","accent":"#0a0118","accent2":"#ffd60a","game":false},{"id":"magazine","name":"杂志","desc":"衬线大字、首字下沉、编辑式分栏","accent":"#8c1d18","accent2":"#fbf9f4","game":false},{"id":"cyber","name":"赛博","desc":"网格底纹、切角面板、霓虹辉光","accent":"#05060a","accent2":"#22d3ee","game":false},{"id":"xmas","name":"圣诞","desc":"壁炉夜景、飘雪与雪尘拖尾，节日期间整站强制","accent":"#c1443c","accent2":"#2f5d43","game":false}]};
+    (function () {
+      var cfg = window.LY_UI;
+      var fallback = (cfg.skins[0] && cfg.skins[0].id) || 'default';
+      try {
+        if (cfg.siteTitle) {
+          document.documentElement.style.setProperty('--ly-site-title', cfg.siteTitle);
+        }
+        var ids = cfg.skins.map(function (s) { return s.id; });
+        var saved = null;
+        try { saved = localStorage.getItem('ly_ui_skin'); } catch (e) {}
+        // force 时本地记录不算数：节日皮肤要对所有访客一致
+        var pick = (!cfg.force && ids.indexOf(saved) >= 0) ? saved : cfg.default;
+        if (ids.indexOf(pick) < 0) pick = fallback;
+        document.documentElement.setAttribute('data-ui', pick);
+      } catch (e) {
+        document.documentElement.setAttribute('data-ui', fallback);
+      }
+    })();
+  </script>
+
+  <!-- 小游戏清单：给 js/games-hub.js 用。放在这里（而不是页面里）是因为
+       街机皮肤的「直接开一局」入口在任何页面都可能被点到。 -->
+  <script>window.LY_GAMES = {"enabled":true,"featured":"snake","page":"/games/","dir":"/js/games/","css":"/css/games.css","games":[{"id":"snake","name":"贪吃蛇","bestMode":"high"},{"id":"g2048","name":"2048","bestMode":"high"},{"id":"tetris","name":"俄罗斯方块","bestMode":"high"},{"id":"breakout","name":"打砖块","bestMode":"high"},{"id":"minesweeper","name":"扫雷","bestMode":"low"}]};</script>
+
+  <link rel="apple-touch-icon" sizes="76x76" href="/img/fluid.png">
+  <link rel="icon" href="/img/fluid.png">
+  
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, shrink-to-fit=no">
+  <meta http-equiv="x-ua-compatible" content="ie=edge">
+  
+  <meta name="theme-color" content="#2f4154">
+  <meta name="author" content="LyZeroMoon">
+  <meta name="keywords" content="编程, 技术博客, 架构, 踩坑, 笔记">
+  
+    <meta name="description" content="BGP 与域间路由安全 标签： #网络协议安全 #BGP #前缀劫持 #路由泄露 #MOAS #RPKI 对应第 3 章路由协议安全 P82–128。只列考点。    # 考点 考法     1 BGP 的定位、承载协议与端口 填空   2 EBGP 与 IBGP 的区别 简答   3 BGP 五类报文与工作步骤 简答   4 BGP 四条路由通告原则 简答（必考）   5 四类路由属性 填空">
+<meta property="og:type" content="article">
+<meta property="og:title" content="【网络协议安全】（二十三）BGP 与域间路由安全">
+<meta property="og:url" content="https://lyzeromoon.github.io/2026/12/07/%E7%BD%91%E7%BB%9C%E5%8D%8F%E8%AE%AE%E5%AE%89%E5%85%A8%E4%BA%8C%E5%8D%81%E4%B8%89BGP%E4%B8%8ERPKI/index.html">
+<meta property="og:site_name" content="零月小站">
+<meta property="og:description" content="BGP 与域间路由安全 标签： #网络协议安全 #BGP #前缀劫持 #路由泄露 #MOAS #RPKI 对应第 3 章路由协议安全 P82–128。只列考点。    # 考点 考法     1 BGP 的定位、承载协议与端口 填空   2 EBGP 与 IBGP 的区别 简答   3 BGP 五类报文与工作步骤 简答   4 BGP 四条路由通告原则 简答（必考）   5 四类路由属性 填空">
+<meta property="og:locale" content="zh_CN">
+<meta property="article:published_time" content="2026-12-07T11:26:00.000Z">
+<meta property="article:modified_time" content="2026-12-07T11:15:07.036Z">
+<meta property="article:author" content="LyZeroMoon">
+<meta property="article:tag" content="编程, 技术博客, 架构, 踩坑, 笔记">
+<meta name="twitter:card" content="summary_large_image">
+  
+  
+  
+  <title>【网络协议安全】（二十三）BGP 与域间路由安全 - 零月小站</title>
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/twitter-bootstrap/4.6.1/css/bootstrap.min.css" />
+
+
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/github-markdown-css/4.0.0/github-markdown.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/hint.css/2.7.0/hint.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/KaTeX/0.16.2/katex.min.css" />
+
+
+
+<!-- 主题依赖的图标库，不要自行修改 -->
+<!-- Do not modify the link that theme dependent icons -->
+
+<link rel="stylesheet" href="//at.alicdn.com/t/c/font_1749284_5i9bdhy70f8.css">
+
+
+
+<link rel="stylesheet" href="//at.alicdn.com/t/c/font_1736178_k526ubmyhba.css">
+
+
+<link  rel="stylesheet" href="/css/main.css" />
+
+
+  <link id="highlight-css" rel="stylesheet" href="/css/highlight.css" />
+  
+    <link id="highlight-css-dark" rel="stylesheet" href="/css/highlight-dark.css" />
+  
+
+
+
+  
+<link rel="stylesheet" href="/css/kb.css">
+<link rel="stylesheet" href="/css/skins.css">
+<link rel="stylesheet" href="/css/rl.css">
+<link rel="stylesheet" href="/css/nps.css">
+<link rel="stylesheet" href="/css/post-nav.css">
+<link rel="stylesheet" href="/css/xmas.css">
+
+
+
+  <script id="fluid-configs">
+    var Fluid = window.Fluid || {};
+    Fluid.ctx = Object.assign({}, Fluid.ctx)
+    var CONFIG = {"hostname":"lyzeromoon.github.io","root":"/","version":"1.9.9","typing":{"enable":true,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":true,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":true,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"expand_all":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false},"openkounter":{"server_url":"https://open-kounter.mintimate.cn","path":"window.location.pathname","ignore_local":false},"umami":{"src":null,"website_id":null,"domains":null,"start_time":"2024-01-01T00:00:00.000Z","token":null,"api_server":null}},"search_path":"/local-search.xml","include_content_in_search":true};
+
+    if (CONFIG.web_analytics.follow_dnt) {
+      var dntVal = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
+      Fluid.ctx.dnt = dntVal && (dntVal.startsWith('1') || dntVal.startsWith('yes') || dntVal.startsWith('on'));
+    }
+  </script>
+  <script  src="/js/utils.js" ></script>
+  <script  src="/js/color-schema.js" ></script>
+  
+
+
+  
+<meta name="generator" content="Hexo 7.3.0"><link rel="alternate" href="/atom.xml" title="零月小站" type="application/atom+xml">
+</head>
+
+
+<body>
+  
+
+  <header>
+    
+
+<div class="header-inner" style="height: 70vh;">
+  
+<nav id="navbar" class="navbar fixed-top  navbar-expand-lg navbar-dark scrolling-navbar">
+  <div class="container">
+    <a class="navbar-brand" href="/">
+      <strong>零月小站</strong>
+    </a>
+
+    <button id="navbar-toggler-btn" class="navbar-toggler" type="button" data-toggle="collapse"
+            data-target="#navbarSupportedContent"
+            aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+      <div class="animated-icon"><span></span><span></span><span></span></div>
+    </button>
+
+    <!-- Collapsible content (desktop) -->
+    <div class="collapse navbar-collapse" id="navbarSupportedContent">
+      <ul class="navbar-nav ml-auto text-center">
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/" target="_self">
+                <i class="iconfont icon-home-fill"></i>
+                <span>首页</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/columns/" target="_self">
+                <i class="iconfont icon-books"></i>
+                <span>专栏</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/notes/" target="_self">
+                <i class="iconfont icon-note"></i>
+                <span>常用公式</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/resources/" target="_self">
+                <i class="iconfont icon-briefcase"></i>
+                <span>资源</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/archives/" target="_self">
+                <i class="iconfont icon-archive-fill"></i>
+                <span>归档</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/categories/" target="_self">
+                <i class="iconfont icon-category-fill"></i>
+                <span>分类</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/tags/" target="_self">
+                <i class="iconfont icon-tags-fill"></i>
+                <span>标签</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/about/" target="_self">
+                <i class="iconfont icon-user-fill"></i>
+                <span>关于</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/admin/" target="_self">
+                <i class="iconfont icon-pencil"></i>
+                <span>写作后台</span>
+              </a>
+            </li>
+          
+        
+        
+          <li class="nav-item" id="nav-games-btn">
+            <a class="nav-link" href="/games/" target="_self"
+               aria-label="小游戏" title="小游戏">
+              <svg class="nav-svg-ico" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="3.4" r="2"/><path d="M8 5.4v5.1"/><path d="M3.4 13.4h9.2"/><path d="M4.7 13.4l1.5-2.9"/><path d="M11.3 13.4l-1.5-2.9"/></svg><span>小游戏</span>
+            </a>
+          </li>
+        
+        
+          <li class="nav-item" id="search-btn">
+            <a class="nav-link" target="_self" href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
+              <i class="iconfont icon-search"></i>
+            </a>
+          </li>
+          
+        
+        
+          <li class="nav-item" id="color-toggle-btn">
+            <a class="nav-link" target="_self" href="javascript:;" aria-label="Color Toggle">
+              <i class="iconfont icon-dark" id="color-toggle-icon"></i>
+            </a>
+          </li>
+        
+        
+          <li class="nav-item" id="ui-toggle-btn">
+            <a class="nav-link" target="_self" href="javascript:;" role="button"
+               aria-label="界面风格" title="界面风格">
+              <i class="iconfont icon-brush"></i>
+            </a>
+          </li>
+        
+        
+          <li class="nav-item nav-game-only" id="arcade-game-btn">
+            <a class="nav-link" target="_self" href="javascript:;" role="button"
+               aria-label="直接开一局" title="直接开一局：贪吃蛇">
+              <svg class="nav-svg-ico" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="3.4" r="2"/><path d="M8 5.4v5.1"/><path d="M3.4 13.4h9.2"/><path d="M4.7 13.4l1.5-2.9"/><path d="M11.3 13.4l-1.5-2.9"/></svg>
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<!-- Mobile grid menu overlay -->
+<div id="mobile-grid-menu" class="d-lg-none">
+  <div class="mobile-grid-menu-inner">
+    <div class="container">
+      <div class="row">
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-home-fill"></i>
+                  <span>首页</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/columns/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-books"></i>
+                  <span>专栏</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/notes/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-note"></i>
+                  <span>常用公式</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/resources/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-briefcase"></i>
+                  <span>资源</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/archives/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-archive-fill"></i>
+                  <span>归档</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/categories/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-category-fill"></i>
+                  <span>分类</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/tags/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-tags-fill"></i>
+                  <span>标签</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/about/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-user-fill"></i>
+                  <span>关于</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/admin/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-pencil"></i>
+                  <span>写作后台</span>
+                </div>
+              </a>
+            </div>
+          
+        
+        
+          <div class="col-4 mobile-grid-cell" id="mobile-games-btn">
+            <a href="/games/" aria-label="小游戏">
+              <div class="mobile-grid-item">
+                <svg class="nav-svg-ico" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="3.4" r="2"/><path d="M8 5.4v5.1"/><path d="M3.4 13.4h9.2"/><path d="M4.7 13.4l1.5-2.9"/><path d="M11.3 13.4l-1.5-2.9"/></svg>
+                <span>小游戏</span>
+              </div>
+            </a>
+          </div>
+        
+        
+          <div class="col-4 mobile-grid-cell" id="mobile-search-btn">
+            <a href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
+              <div class="mobile-grid-item">
+                <i class="iconfont icon-search"></i>
+                <span>搜索</span>
+              </div>
+            </a>
+          </div>
+        
+        
+          <div class="col-4 mobile-grid-cell" id="mobile-color-toggle-btn"
+               data-label-light="开灯"
+               data-label-dark="关灯">
+            <a href="javascript:;" aria-label="Color Toggle">
+              <div class="mobile-grid-item">
+                <i class="iconfont icon-dark" id="mobile-color-toggle-icon"></i>
+                <span id="mobile-color-toggle-label">关灯</span>
+              </div>
+            </a>
+          </div>
+        
+        
+          <div class="col-4 mobile-grid-cell" id="mobile-ui-toggle-btn">
+            <a href="javascript:;" aria-label="界面风格">
+              <div class="mobile-grid-item">
+                <i class="iconfont icon-brush"></i>
+                <span>界面风格</span>
+              </div>
+            </a>
+          </div>
+        
+        
+          <div class="col-4 mobile-grid-cell nav-game-only" id="mobile-arcade-game-btn">
+            <a href="javascript:;" aria-label="直接开一局">
+              <div class="mobile-grid-item">
+                <svg class="nav-svg-ico" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="3.4" r="2"/><path d="M8 5.4v5.1"/><path d="M3.4 13.4h9.2"/><path d="M4.7 13.4l1.5-2.9"/><path d="M11.3 13.4l-1.5-2.9"/></svg>
+                <span>开一局</span>
+              </div>
+            </a>
+          </div>
+        
+      </div>
+    </div>
+  </div>
+</div>
+
+  
+
+<div id="banner" class="banner" parallax=true
+     style="background: url('/img/default.png') no-repeat center center; background-size: cover;">
+  <div class="full-bg-img">
+    <div class="mask flex-center" style="background-color: rgba(0, 0, 0, 0.3)">
+      <div class="banner-text text-center fade-in-up">
+        <div class="h2">
+          
+            <span id="subtitle" data-typed-text="【网络协议安全】（二十三）BGP 与域间路由安全"></span>
+          
+        </div>
+
+        
+          
+  <div class="mt-3">
+    
+    
+      <span class="post-meta">
+        <i class="iconfont icon-date-fill" aria-hidden="true"></i>
+        <time datetime="2026-12-07 19:26" pubdate>
+          2026年12月7日 晚上
+        </time>
+      </span>
+    
+  </div>
+
+  <div class="mt-1">
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-chart"></i>
+        
+          5.1k 字
+        
+      </span>
+    
+
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-clock-fill"></i>
+        
+        
+        
+          43 分钟
+        
+      </span>
+    
+
+    
+    
+  </div>
+
+
+        
+      </div>
+
+      
+    </div>
+  </div>
+</div>
+
+
+
+</div>
+
+  </header>
+
+  <main>
+    
+    
+      
+
+<div class="container-fluid nopadding-x">
+  <div class="row nomargin-x">
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+
+    </div>
+
+    <div class="col-lg-8 nopadding-x-md">
+      <div class="container nopadding-x-md" id="board-ctn">
+        <div id="board">
+          <article class="post-content mx-auto">
+            <h1 id="seo-header">【网络协议安全】（二十三）BGP 与域间路由安全</h1>
+            
+            
+              <div class="markdown-body">
+                
+                <h1 id="BGP-与域间路由安全"><a class="headerlink" href="#BGP-与域间路由安全"></a>BGP 与域间路由安全</h1>
+<p><strong>标签：</strong> #网络协议安全 #BGP #前缀劫持 #路由泄露 #MOAS #RPKI</p>
+<p>对应第 3 章路由协议安全 P82–128。只列考点。</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>考点</th>
+<th>考法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>BGP 的定位、承载协议与端口</td>
+<td>填空</td>
+</tr>
+<tr>
+<td>2</td>
+<td>EBGP 与 IBGP 的区别</td>
+<td>简答</td>
+</tr>
+<tr>
+<td>3</td>
+<td>BGP 五类报文与工作步骤</td>
+<td>简答</td>
+</tr>
+<tr>
+<td>4</td>
+<td>BGP 四条路由通告原则</td>
+<td>简答（必考）</td>
+</tr>
+<tr>
+<td>5</td>
+<td>四类路由属性</td>
+<td>填空</td>
+</tr>
+<tr>
+<td>6</td>
+<td>BGP 选路七步顺序</td>
+<td>简答（必考）</td>
+</tr>
+<tr>
+<td>7</td>
+<td>AS 商业关系与 Local_Pref 优先级</td>
+<td>简答</td>
+</tr>
+<tr>
+<td>8</td>
+<td>三类 BGP 安全威胁</td>
+<td>简答（必考）</td>
+</tr>
+<tr>
+<td>9</td>
+<td>劫持检测与路由认证两类技术</td>
+<td>简答</td>
+</tr>
+<tr>
+<td>10</td>
+<td>RPKI 的四个角色与验证链</td>
+<td>简答（必考）</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="一、BGP-是什么"><a class="headerlink" href="#一、BGP-是什么"></a>一、BGP 是什么</h2>
+<p><strong>BGP</strong>（Border Gateway Protocol，边界网关协议）是<strong>外部网关协议</strong>，用来<strong>在 AS 之间</strong>传递路由信息；本质是<strong>增强的距离矢量</strong>协议。</p>
+<table>
+<thead>
+<tr>
+<th>特点</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>承载</td>
+<td><strong>TCP，端口 179</strong></td>
+</tr>
+<tr>
+<td>保活</td>
+<td>周期发 <strong>Keepalive</strong> 校验 TCP 连通性</td>
+</tr>
+<tr>
+<td>更新</td>
+<td><strong>无需周期更新</strong>，只在变化时发<strong>增量路由</strong></td>
+</tr>
+<tr>
+<td>度量</td>
+<td>丰富的 Metric（路径属性）</td>
+</tr>
+<tr>
+<td>防环</td>
+<td><strong>设计上</strong>就避免环路（靠 AS_PATH）</td>
+</tr>
+<tr>
+<td>其他</td>
+<td>支持 <strong>CIDR</strong>、丰富的路由过滤与路由策略</td>
+</tr>
+</tbody>
+</table>
+<p><strong>基本概念</strong>：</p>
+<ul>
+<li><strong>AS</strong>：拥有相同选路策略、单一机构管理的网络集合，由 AS 号标识；目前互联网约 <strong>5 万个 AS、55 万个前缀</strong>。</li>
+<li><strong>Speaker（发言者）</strong>：收发 BGP 消息的路由器；收到更优或没有的新路由时，会通告给 AS 内其他 Speaker。</li>
+<li><strong>Peer（邻居）</strong>：建立 TCP 连接交换路由信息的两个 Speaker。</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>类型</th>
+<th>条件</th>
+<th>是否需直连</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>EBGP</strong></td>
+<td>邻居属于<strong>不同 AS</strong></td>
+<td>默认<strong>需要直连</strong></td>
+</tr>
+<tr>
+<td><strong>IBGP</strong></td>
+<td>邻居属于<strong>同一 AS</strong></td>
+<td><strong>不一定</strong>直连</td>
+</tr>
+</tbody>
+</table>
+<p><strong>五类报文</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>报文</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Open</strong></td>
+<td>建立 BGP 连接、协商参数</td>
+</tr>
+<tr>
+<td><strong>Keepalive</strong></td>
+<td>检测与维护连接</td>
+</tr>
+<tr>
+<td><strong>Update</strong></td>
+<td>发送路由更新（增量）</td>
+</tr>
+<tr>
+<td><strong>Notification</strong></td>
+<td>报错并中断连接</td>
+</tr>
+<tr>
+<td><strong>Route-Refresh</strong></td>
+<td>通告自己支持路由刷新</td>
+</tr>
+</tbody>
+</table>
+<p><strong>工作步骤</strong>：建 TCP 连接 → Open 协商建邻居 → Update 增量更新路由 → Keepalive 维持 → 出错发 Notification 中断。</p>
+<p><strong>路由怎么产生（三条途径）</strong>：<strong>纯动态注入</strong>（IGP 发现的路由直接注入 BGP）、<strong>半动态注入</strong>（按配置条件选择性注入）、<strong>静态注入</strong>（把静态路由注入 BGP）。</p>
+<h2 id="二、通告原则（必考）"><a class="headerlink" href="#二、通告原则（必考）"></a>二、通告原则（必考）</h2>
+<ol>
+<li>Speaker <strong>只把自己正在使用的路由</strong>通告给邻居；</li>
+<li>从 <strong>EBGP</strong> 学到的路由 → 通告给<strong>所有</strong> BGP 邻居（含 EBGP 与 IBGP）；</li>
+<li>从 <strong>IBGP</strong> 学到的路由 → <strong>不向 IBGP 邻居</strong>通告；是否给 EBGP 邻居，取决于 <strong>IGP 与 BGP 同步</strong>情况；</li>
+<li>新连接建立时<strong>先发全部有效路由</strong>，之后<strong>只发增量</strong>。</li>
+</ol>
+<h2 id="三、路由属性与选路"><a class="headerlink" href="#三、路由属性与选路"></a>三、路由属性与选路</h2>
+<p><strong>四类属性</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>类别</th>
+<th>定义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>公认必遵</strong></td>
+<td>所有 BGP 路由器都识别，且<strong>必须</strong>出现在 Update 中，缺了路由信息就出错</td>
+</tr>
+<tr>
+<td><strong>公认任意</strong></td>
+<td>都识别，但<strong>不要求必须</strong>出现</td>
+</tr>
+<tr>
+<td><strong>可选过渡</strong></td>
+<td>路由器可以<strong>不支持</strong>，但仍接收并<strong>继续通告</strong>给邻居</td>
+</tr>
+<tr>
+<td><strong>可选非过渡</strong></td>
+<td>不支持就<strong>忽略该 Update</strong>，且<strong>不通告</strong>给邻居</td>
+</tr>
+</tbody>
+</table>
+<p>共定义 <strong>16 种</strong>属性。<strong>AS_PATH</strong> 是一串 AS 号，路由器向外通告时把自己的 AS 号<strong>追加到末尾</strong>；<strong>NLRI</strong> 是 CIDR 地址。</p>
+<p><strong>选路七步</strong>（顺序不能乱）：</p>
+<ol>
+<li><strong>Local_Pref 最高</strong>；</li>
+<li><strong>AS_PATH 最短</strong>；</li>
+<li><strong>Origin 最小</strong>（IGP &lt; EGP &lt; INCOMPLETE）；</li>
+<li><strong>MED 最小</strong>（前提是 Next_Hop 相同）；</li>
+<li><strong>EBGP 路由优于 IBGP 路由</strong>；</li>
+<li><strong>IGP Metric 最小</strong>（针对出口边界路由器）；</li>
+<li><strong>Router ID 最小</strong>。</li>
+</ol>
+<h2 id="四、商业关系决定策略"><a class="headerlink" href="#四、商业关系决定策略"></a>四、商业关系决定策略</h2>
+<table>
+<thead>
+<tr>
+<th>关系</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>C2P</strong>（Customer-Provider）</td>
+<td>客户向提供商购买接入，<strong>付流量费</strong></td>
+</tr>
+<tr>
+<td><strong>P2C</strong></td>
+<td>提供商为客户提供接入，<strong>收流量费</strong></td>
+</tr>
+<tr>
+<td><strong>P2P</strong>（Peer-Peer）</td>
+<td>双方可<strong>免费</strong>为对方及其客户转发流量</td>
+</tr>
+<tr>
+<td><strong>S2S</strong>（Sibling）</td>
+<td>可免费转发对方<strong>任何</strong>流量</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Local_Pref 优先级</strong>：<strong>Customer &gt; Peer &gt; Provider</strong>（自己付钱的链路优先级最低）。</p>
+<p><strong>出站策略</strong>（通告策略）：</p>
+<ul>
+<li>来自 <strong>Customer</strong> 的路由 → 通告给 Customer、Peer、Provider；</li>
+<li>来自 <strong>Peer 或 Provider</strong> 的路由 → <strong>只通告给 Customer</strong>，不向 Peer 和 Provider 传播。</li>
+</ul>
+<p>理由：不为&quot;付钱的链路&quot;和&quot;对等链路&quot;白转别人的流量。</p>
+<h2 id="五、脆弱性与威胁"><a class="headerlink" href="#五、脆弱性与威胁"></a>五、脆弱性与威胁</h2>
+<p><strong>三条脆弱性</strong>（与三类威胁一一对应）：</p>
+<table>
+<thead>
+<tr>
+<th>脆弱性</th>
+<th>导致的威胁</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>不保证报文完整性、时效性与<strong>邻居身份真实性</strong></td>
+<td>可被中间人/伪造邻居</td>
+</tr>
+<tr>
+<td>不验证 AS <strong>是否有权</strong>发起某前缀的可达通告</td>
+<td><strong>前缀劫持</strong></td>
+</tr>
+<tr>
+<td>无法保证<strong>路径属性真实</strong></td>
+<td><strong>路径伪造</strong></td>
+</tr>
+<tr>
+<td>无法验证<strong>传播行为是否合法</strong></td>
+<td><strong>路由泄露</strong></td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>威胁</th>
+<th>定义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>前缀劫持</strong></td>
+<td>AS 对外通告的<strong>前缀未获授权</strong></td>
+</tr>
+<tr>
+<td><strong>路径伪造</strong></td>
+<td>通告中的 <strong>AS_PATH 属性非真</strong></td>
+</tr>
+<tr>
+<td><strong>路由泄露</strong></td>
+<td>通告<strong>违反出站策略</strong>：形式合法但明显违背 AS 间策略，后果是流量重定向</td>
+</tr>
+</tbody>
+</table>
+<p><strong>异常路由是 BGP 最主要的安全威胁</strong>：轻则路由黑洞与中间人，重则大规模瘫痪。</p>
+<p>典型案例：<strong>2008 年巴基斯坦电信劫持 YouTube</strong>（把 208.65.153.0/24 指向 Null 的静态路由误注入 BGP，逐级扩散到全球）；<strong>2019 年 SafeHost 泄露 7 万多条路由给中国电信</strong>，欧洲大面积断网 2 小时。</p>
+<h2 id="六、BGP-安全技术"><a class="headerlink" href="#六、BGP-安全技术"></a>六、BGP 安全技术</h2>
+<table>
+<thead>
+<tr>
+<th>类别</th>
+<th>目标</th>
+<th>代表技术</th>
+<th>局限</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>劫持检测</strong></td>
+<td>基于异常检测，提取控制面/数据面异常并<strong>报警</strong></td>
+<td><strong>MOAS List</strong>、PHAS、PGBGP</td>
+<td>不能根治，但是未部署 PKI 时的<strong>轻量方案</strong></td>
+</tr>
+<tr>
+<td><strong>路由认证</strong></td>
+<td>用证书、签名保护路由真实性与完整性，<strong>根治</strong>异常通告</td>
+<td><strong>S-BGP</strong>、<strong>RPKI</strong>、soBGP、IRV、Rover</td>
+<td>要建 PKI、路由器性能开销、需改协议规范</td>
+</tr>
+</tbody>
+</table>
+<p><strong>MOAS</strong>（Multi-Origin AS）：<strong>一个前缀匹配多个 Origin AS</strong>，是前缀劫持的典型特征。MOAS List 的思路是把&quot;所有被授权通告该前缀的 Origin AS&quot;列成清单附在通告里，接收方比较各条通告的清单是否一致；由于互联网高度互联、BGP 多路径传播，错误清单与正确清单最终都会到达，不一致即可发现劫持。</p>
+<p><strong>RPKI</strong>（Resource Public Key Infrastructure，互联网码号资源公钥基础设施）：用 PKI 认证<strong>前缀与 AS 号的所有权和使用权</strong>。</p>
+<table>
+<thead>
+<tr>
+<th>角色</th>
+<th>职责</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>CA</strong>（认证权威）</td>
+<td>签发资源证书与 ROA 的注册/持有机构</td>
+</tr>
+<tr>
+<td><strong>ROA</strong>（路由起源认证）</td>
+<td>由资源持有者创建，声明&quot;<strong>某 AS 与某前缀绑定</strong>&quot;并签名</td>
+</tr>
+<tr>
+<td><strong>Repository</strong>（资料库）</td>
+<td>各 CA 维护，存储发布证书与 ROA</td>
+</tr>
+<tr>
+<td><strong>RP</strong>（依赖方）</td>
+<td>ISP 部署的验证系统，周期同步下载并验证</td>
+</tr>
+</tbody>
+</table>
+<p><strong>证书链</strong>：根 CA 自签名根证书 → 逐级为下级签发<strong>资源证书</strong>（写明前缀、AS 号与接收机构的绑定）→ 持有者用自己证书签发 <strong>ROA</strong>。验证时沿 <strong>ROA → 资源证书 → … → 根证书</strong> 逐级验签，确认某条&quot;前缀 &amp; AS&quot;通告真实。</p>
+<p><strong>现状</strong>：S-BGP 因开销大、部署贵未被采用；2006 年 IETF 成立 <strong>SIDR</strong> 工作组以 S-BGP 为原型制定 RPKI 标准，2017 年完成；2017 年成立 <strong>SIDROPS</strong> 解决部署问题；至 2025 年 11 月约 <strong>50% 的 IPv4 前缀受 RPKI 保护</strong>，但<strong>验证实施率仅 27%~40%</strong>。</p>
+<h2 id="七、易错辨析"><a class="headerlink" href="#七、易错辨析"></a>七、易错辨析</h2>
+<table>
+<thead>
+<tr>
+<th>错误说法</th>
+<th>判据</th>
+<th>反例</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>&quot;BGP 是链路状态协议&quot;</td>
+<td>是<strong>增强的距离矢量</strong></td>
+<td>靠 AS_PATH 而非拓扑图</td>
+</tr>
+<tr>
+<td>&quot;BGP 跑在 UDP 179&quot;</td>
+<td><strong>TCP 179</strong></td>
+<td>靠 TCP 保证可靠传输</td>
+</tr>
+<tr>
+<td>&quot;BGP 周期发全量路由&quot;</td>
+<td>只发<strong>增量</strong></td>
+<td>周期发的只有 Keepalive</td>
+</tr>
+<tr>
+<td>&quot;IBGP 邻居必须直连&quot;</td>
+<td><strong>不一定</strong>直连</td>
+<td>EBGP 默认才需直连</td>
+</tr>
+<tr>
+<td>&quot;从 IBGP 学到的路由继续传给 IBGP&quot;</td>
+<td><strong>不传</strong></td>
+<td>这是防环的关键规则</td>
+</tr>
+<tr>
+<td>&quot;Local_Pref 越大越差&quot;</td>
+<td><strong>越大越优</strong></td>
+<td>Provider 优先级最低</td>
+</tr>
+<tr>
+<td>&quot;路由泄露是伪造前缀&quot;</td>
+<td>是<strong>违反出站策略</strong></td>
+<td>前缀可能完全合法</td>
+</tr>
+<tr>
+<td>&quot;MOAS List 能根治劫持&quot;</td>
+<td>只是<strong>检测</strong></td>
+<td>根治要靠 RPKI 这类认证</td>
+</tr>
+<tr>
+<td>&quot;RPKI 的 ROA 由 CA 签发即代表授权&quot;</td>
+<td>ROA 由<strong>资源持有者</strong>用自己证书签发</td>
+<td>CA 只签资源证书</td>
+</tr>
+<tr>
+<td>&quot;RPKI 已全面部署&quot;</td>
+<td>2025 年约 50% 前缀受保护</td>
+<td>验证率仅 27%~40%</td>
+</tr>
+</tbody>
+</table>
+<h2 id="八、自测（50-题）"><a class="headerlink" href="#八、自测（50-题）"></a>八、自测（50 题）</h2>
+<p><strong>15 道选择题</strong>、<strong>10 道判断题</strong>、<strong>16 道填空题</strong>、<strong>9 道简答题</strong>。</p>
+<h3 id="选择题"><a class="headerlink" href="#选择题"></a>选择题</h3>
+<div class="rl-quiz" data-quiz="nps23"></div>
+<h3 id="判断题"><a class="headerlink" href="#判断题"></a>判断题</h3>
+<details class="ly-fold">
+<summary>10 道判断题</summary>
+<p><strong>1.</strong> BGP 是外部网关协议，用于在 AS 之间传递路由。</p>
+<p><strong>2.</strong> BGP 基于 TCP，端口 179。</p>
+<p><strong>3.</strong> BGP 需要周期性发送全量路由更新。</p>
+<p><strong>4.</strong> EBGP 邻居默认需要直连，IBGP 邻居不一定。</p>
+<p><strong>5.</strong> 从 IBGP 学到的路由要向 IBGP 邻居继续通告。</p>
+<p><strong>6.</strong> Local_Pref 的值越大越优先。</p>
+<p><strong>7.</strong> 路由泄露指的是通告了未获授权的前缀。</p>
+<p><strong>8.</strong> MOAS 指一个前缀匹配多个 Origin AS。</p>
+<p><strong>9.</strong> RPKI 的 ROA 由资源持有者签发。</p>
+<p><strong>10.</strong> S-BGP 已经在全球大规模部署。</p>
+<hr>
+<p><strong>答案</strong></p>
+<ol>
+<li>对。</li>
+<li>对。</li>
+<li>错。只发增量，周期性的是 Keepalive。</li>
+<li>对。</li>
+<li>错。不向 IBGP 邻居通告。</li>
+<li>对。</li>
+<li>错。那是前缀劫持；路由泄露是违反出站策略。</li>
+<li>对。</li>
+<li>对。</li>
+<li>错。因开销大、部署贵未被采用。</li>
+</ol>
+</details>
+<h3 id="填空题"><a class="headerlink" href="#填空题"></a>填空题</h3>
+<details class="ly-fold">
+<summary>16 道填空题</summary>
+<p><strong>1.</strong> BGP 的中文名是 ______。</p>
+<p><strong>2.</strong> BGP 承载于 ______，端口 ______。</p>
+<p><strong>3.</strong> BGP 的五类报文：<strong><strong><strong>、</strong></strong></strong>、<strong><strong><strong>、</strong></strong></strong>、______。</p>
+<p><strong>4.</strong> 同 AS 内的 BGP 邻居称 ______，不同 AS 的称 ______。</p>
+<p><strong>5.</strong> BGP 路由产生的三条途径：<strong><strong><strong>、</strong></strong></strong>、______。</p>
+<p><strong>6.</strong> BGP 属性四类：<strong><strong><strong>、</strong></strong></strong>、<strong><strong><strong>、</strong></strong></strong>。</p>
+<p><strong>7.</strong> 目前共定义 ______ 种 BGP 路由属性。</p>
+<p><strong>8.</strong> 选路第一步比较 ______，第二步比较 ______。</p>
+<p><strong>9.</strong> Origin 的优先级顺序是 ______ &lt; ______ &lt; ______。</p>
+<p><strong>10.</strong> AS 商业关系四种：<strong><strong><strong>、</strong></strong></strong>、<strong><strong><strong>、</strong></strong></strong>。</p>
+<p><strong>11.</strong> Local_Pref 优先级：______ &gt; ______ &gt; ______。</p>
+<p><strong>12.</strong> 三类 BGP 安全威胁：<strong><strong><strong>、</strong></strong></strong>、______。</p>
+<p><strong>13.</strong> 劫持检测技术代表：<strong><strong><strong>、</strong></strong></strong>、______。</p>
+<p><strong>14.</strong> 路由认证技术代表：<strong><strong><strong>、</strong></strong></strong>、______ 等。</p>
+<p><strong>15.</strong> RPKI 的四个角色：<strong><strong><strong>、</strong></strong></strong>、<strong><strong><strong>、</strong></strong></strong>。</p>
+<p><strong>16.</strong> 至 2025 年 11 月，约 ______ 的 IPv4 前缀受 RPKI 保护，验证实施率仅 ______。</p>
+<hr>
+<p><strong>答案</strong></p>
+<ol>
+<li>边界网关协议。</li>
+<li>TCP；179。</li>
+<li>Open；Keepalive；Update；Notification；Route-Refresh。</li>
+<li>IBGP；EBGP。</li>
+<li>纯动态注入；半动态注入；静态注入。</li>
+<li>公认必遵；公认任意；可选过渡；可选非过渡。</li>
+<li>16。</li>
+<li>Local_Pref；AS_PATH 长度。</li>
+<li>IGP；EGP；INCOMPLETE。</li>
+<li>C2P；P2C；P2P；S2S。</li>
+<li>Customer；Peer；Provider。</li>
+<li>前缀劫持；路径伪造；路由泄露。</li>
+<li>MOAS List；PHAS；PGBGP。</li>
+<li>S-BGP；RPKI；soBGP（或 IRV、Rover）。</li>
+<li>CA；ROA；Repository；RP（依赖方）。</li>
+<li>50%；27%~40%。</li>
+</ol>
+</details>
+<h3 id="简答题"><a class="headerlink" href="#简答题"></a>简答题</h3>
+<details class="ly-fold">
+<summary>9 道简答题</summary>
+<p><strong>1.</strong> BGP 的定位与主要特点是什么？</p>
+<p><strong>2.</strong> EBGP 与 IBGP 的区别是什么？</p>
+<p><strong>3.</strong> BGP 的五类报文各起什么作用？</p>
+<p><strong>4.</strong> BGP 的四条路由通告原则是什么？</p>
+<p><strong>5.</strong> 写出 BGP 选路的七步顺序。</p>
+<p><strong>6.</strong> AS 商业关系有哪四种？Local_Pref 优先级如何？</p>
+<p><strong>7.</strong> BGP 的三条脆弱性与三类威胁如何对应？</p>
+<p><strong>8.</strong> 劫持检测与路由认证两类技术的目标与局限各是什么？</p>
+<p><strong>9.</strong> RPKI 的四个角色与验证链是怎样的？</p>
+<hr>
+<p><strong>答案</strong></p>
+<ol>
+<li>外部网关协议，在 AS 之间传递路由；增强的距离矢量，TCP 179，Keepalive 保活，增量更新，丰富属性与策略，设计上防环，支持 CIDR。</li>
+<li>EBGP 邻居属不同 AS，默认需直连；IBGP 邻居属同一 AS，不一定直连。</li>
+<li>Open 建连接协商参数；Keepalive 检测维护连接；Update 发增量路由；Notification 报错中断；Route-Refresh 通告支持路由刷新。</li>
+<li>只通告自己正在使用的路由；从 EBGP 学到的向所有邻居通告；从 IBGP 学到的不向 IBGP 通告，是否给 EBGP 看 IGP/BGP 同步；新连接先全量后增量。</li>
+<li>Local_Pref 最高 → AS_PATH 最短 → Origin 最小 → MED 最小（同下一跳）→ EBGP 优于 IBGP → IGP Metric 最小 → Router ID 最小。</li>
+<li>C2P、P2C、P2P、S2S；Local_Pref：Customer &gt; Peer &gt; Provider。</li>
+<li>不保证报文完整/时效/邻居身份 → 可伪造邻居与中间人；不验证前缀授权 → 前缀劫持；不保证路径属性真实 → 路径伪造；不验证传播行为合法 → 路由泄露。</li>
+<li>检测技术目标是发现并报警异常通告，不需改协议、部署轻，但不能根治；认证技术用证书签名保证真实性，可根治，但要建 PKI、增加路由器开销、修改协议规范。</li>
+<li>CA 签发资源证书、资源持有者用证书签发 ROA、Repository 存储发布、RP 周期下载验证；验证时沿 ROA → 各级资源证书 → 根证书逐级验签，确认&quot;前缀 + AS&quot;绑定真实。</li>
+</ol>
+</details>
+
+                
+              </div>
+            
+
+            
+
+            <hr/>
+            <div>
+              <div class="post-metas my-3">
+  
+    <div class="post-meta mr-3 d-flex align-items-center">
+      <i class="iconfont icon-category"></i>
+      
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/%E7%BD%91%E7%BB%9C%E5%8D%8F%E8%AE%AE%E5%AE%89%E5%85%A8/" class="category-chain-item">网络协议安全</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+    </div>
+  
+  
+</div>
+
+
+              
+  
+
+  <div class="license-box my-3">
+    <div class="license-title">
+      <div>【网络协议安全】（二十三）BGP 与域间路由安全</div>
+      <div>https://lyzeromoon.github.io/2026/12/07/网络协议安全二十三BGP与RPKI/</div>
+    </div>
+    <div class="license-meta">
+      
+        <div class="license-meta-item">
+          <div>作者</div>
+          <div>LyZeroMoon</div>
+        </div>
+      
+      
+        <div class="license-meta-item license-meta-date">
+          <div>发布于</div>
+          <div>2026年12月7日</div>
+        </div>
+      
+      
+      
+        <div class="license-meta-item">
+          <div>许可协议</div>
+          <div>
+            
+              
+              
+                <a class="print-no-link" target="_blank" href="https://creativecommons.org/licenses/by/4.0/">
+                  <span class="hint--top hint--rounded" aria-label="BY - 署名">
+                    <i class="iconfont icon-cc-by"></i>
+                  </span>
+                </a>
+              
+            
+          </div>
+        </div>
+      
+    </div>
+    <div class="license-icon iconfont"></div>
+  </div>
+
+
+
+              
+                <div class="post-prevnext my-3">
+                  
+                  
+                  <article class="post-prev col-6">
+                    
+                      <a href="/2026/12/07/%E7%BD%91%E7%BB%9C%E5%8D%8F%E8%AE%AE%E5%AE%89%E5%85%A8%E4%BA%8C%E5%8D%81%E4%BA%8COSPF%E5%AE%89%E5%85%A8%E6%9C%BA%E5%88%B6%E4%B8%8E%E5%A8%81%E8%83%81/" title="【网络协议安全】（二十二）OSPF 的安全机制与威胁">
+                        <i class="iconfont icon-arrowleft"></i>
+                        <span class="hidden-mobile">【网络协议安全】（二十二）OSPF 的安全机制与威胁</span>
+                        <span class="visible-mobile">上一篇</span>
+                      </a>
+                    
+                  </article>
+                  <article class="post-next col-6">
+                    
+                  </article>
+                </div>
+              
+            </div>
+
+            
+  
+  
+    <article id="comments" lazyload>
+      
+    <div id="giscus" class="giscus"></div>
+    <script type="text/javascript">
+      Fluid.utils.loadComments('#giscus', function() {
+        var options = {"repo":"LyZeroMoon/LyZeroMoon.github.io","repo-id":"R_kgDOVHG-_g","category":"General","category-id":"DIC_kwDOVHG-_s4DIUgl","theme-light":"light","theme-dark":"dark","mapping":"pathname","reactions-enabled":1,"emit-metadata":0,"input-position":"top","lang":"zh-CN"};
+        var attributes = {};
+        for (let option in options) {
+          if (!option.startsWith('theme-')) {
+            var key = option.startsWith('data-') ? option : 'data-' + option;
+            attributes[key] = options[option];
+          }
+        }
+        var light = 'light';
+        var dark = 'dark';
+        window.GiscusThemeLight = light;
+        window.GiscusThemeDark = dark;
+        attributes['data-theme'] = document.documentElement.getAttribute('data-user-color-scheme') === 'dark' ? dark : light;
+        for (let attribute in attributes) {
+          var value = attributes[attribute];
+          if (value === undefined || value === null || value === '') {
+            delete attributes[attribute];
+          }
+        }
+        var s = document.createElement('script');
+        s.setAttribute('src', 'https://giscus.app/client.js');
+        s.setAttribute('crossorigin', 'anonymous');
+        for (let attribute in attributes) {
+          s.setAttribute(attribute, attributes[attribute]);
+        }
+        var ss = document.getElementsByTagName('script');
+        var e = ss.length > 0 ? ss[ss.length - 1] : document.head || document.documentElement;
+        e.parentNode.insertBefore(s, e.nextSibling);
+      });
+    </script>
+    <noscript>Please enable JavaScript to view the comments</noscript>
+
+
+    </article>
+  
+
+
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+  <aside class="sidebar" style="margin-left: -1rem">
+    <div id="toc">
+  <p class="toc-header">
+    <i class="iconfont icon-list"></i>
+    <span>目录</span>
+  </p>
+  <div class="toc-body" id="toc-body"></div>
+</div>
+
+
+
+  </aside>
+
+
+    </div>
+  </div>
+</div>
+
+
+
+<nav class="psn" aria-label="文章翻页">
+  
+  <a class="psn-item psn-prev" href="/2026/12/07/%E7%BD%91%E7%BB%9C%E5%8D%8F%E8%AE%AE%E5%AE%89%E5%85%A8%E4%BA%8C%E5%8D%81%E4%BA%8COSPF%E5%AE%89%E5%85%A8%E6%9C%BA%E5%88%B6%E4%B8%8E%E5%A8%81%E8%83%81/"
+     title="上一篇：【网络协议安全】（二十二）OSPF 的安全机制与威胁" aria-label="上一篇：【网络协议安全】（二十二）OSPF 的安全机制与威胁">
+    <span class="psn-btn">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg>
+    </span>
+    <span class="psn-tip"><b>上一篇</b><em>【网络协议安全】（二十二）OSPF 的安全机制与威胁</em></span>
+  </a>
+  
+  
+</nav>
+
+
+
+
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+  
+  
+
+
+
+
+
+
+
+
+    
+
+    
+      <a id="scroll-top-button" aria-label="TOP" href="#" role="button">
+        <i class="iconfont icon-arrowup" aria-hidden="true"></i>
+      </a>
+    
+
+    
+      <div class="modal fade" id="modalSearch" tabindex="-1" role="dialog" aria-labelledby="ModalLabel"
+     aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header text-center">
+        <h4 class="modal-title w-100 font-weight-bold">搜索</h4>
+        <button type="button" id="local-search-close" class="close" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body mx-3">
+        <div class="md-form mb-5">
+          <input type="text" id="local-search-input" class="form-control validate">
+          <label data-error="x" data-success="v" for="local-search-input">关键词</label>
+        </div>
+        <div class="list-group" id="local-search-result"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+    
+
+    
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+  
+    <div class="footer-content">
+       <a href="/atom.xml" target="_blank" rel="noopener" title="订阅本站更新"><i class="iconfont icon-rss"></i> RSS 订阅</a> &nbsp;·&nbsp; <a href="https://hexo.io" target="_blank" rel="nofollow noopener"><span>Hexo</span></a> <i class="iconfont icon-love"></i> <a href="https://github.com/fluid-dev/hexo-theme-fluid" target="_blank" rel="nofollow noopener"><span>Fluid</span></a> 
+    </div>
+  
+  
+  
+</div>
+
+  </footer>
+
+  <!-- Scripts -->
+  
+  <script  src="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.js" ></script>
+  <link  rel="stylesheet" href="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.css" />
+
+  <script>
+    NProgress.configure({"showSpinner":false,"trickleSpeed":100})
+    NProgress.start()
+    window.addEventListener('load', function() {
+      NProgress.done();
+    })
+  </script>
+
+
+<script  src="https://lib.baomitu.com/jquery/3.6.4/jquery.min.js" ></script>
+<script  src="https://lib.baomitu.com/twitter-bootstrap/4.6.1/js/bootstrap.min.js" ></script>
+<script  src="/js/events.js" ></script>
+<script  src="/js/plugins.js" ></script>
+
+
+
+  <script  src="https://lib.baomitu.com/typed.js/2.0.12/typed.min.js" ></script>
+  <script>
+    (function (window, document) {
+      var typing = Fluid.plugins.typing;
+      var subtitle = document.getElementById('subtitle');
+      if (!subtitle || !typing) {
+        return;
+      }
+      var text = subtitle.getAttribute('data-typed-text');
+      
+        typing(text);
+      
+    })(window, document);
+  </script>
+
+
+
+
+  
+    <script  src="/js/img-lazyload.js" ></script>
+  
+
+
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/tocbot/4.20.1/tocbot.min.js', function() {
+    var toc = jQuery('#toc');
+    if (toc.length === 0 || !window.tocbot) { return; }
+    var boardCtn = jQuery('#board-ctn');
+    var boardTop = boardCtn.offset().top;
+
+    function isExpandAllEnabled() {
+      return CONFIG.toc && CONFIG.toc.expand_all === true;
+    }
+    function expandAllToc() {
+      if (!isExpandAllEnabled()) { return; }
+      jQuery('#toc-body .tocbot-is-collapsed').removeClass('tocbot-is-collapsed');
+    }
+    function updateTocToggle($li, $childList) {
+      var $toggle = $li.children('.toc-toggle');
+      if ($toggle.length === 0) { return; }
+      var collapsed = $childList.hasClass('tocbot-is-collapsed');
+      $toggle
+        .toggleClass('toc-toggle-collapsed', collapsed)
+        .toggleClass('toc-toggle-expanded', !collapsed);
+    }
+    function bindTocToggle() {
+      if (!isExpandAllEnabled()) { return; }
+      jQuery('#toc-body .toc-list-item').each(function() {
+        var $li = jQuery(this);
+        var $childList = $li.children('ol');
+        if ($childList.length === 0) {
+          if ($li.children('.toc-toggle').length === 0) {
+            $li.prepend('<span class="toc-toggle toc-toggle-placeholder" aria-hidden="true">›</span>');
+          }
+          return;
+        }
+
+        if ($li.children('.toc-toggle').length === 0) {
+          $li.prepend('<span class="toc-toggle toc-toggle-expanded" aria-hidden="true">›</span>');
+        }
+        updateTocToggle($li, $childList);
+      });
+      jQuery('#toc-body').off('click.tocToggle').on('click.tocToggle', '.toc-toggle', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var $li = jQuery(this).parent('.toc-list-item');
+        var $childList = $li.children('ol');
+        if ($childList.length === 0) { return; }
+        $childList.toggleClass('tocbot-is-collapsed');
+        updateTocToggle($li, $childList);
+      });
+      if (!window.__tocToggleObserver) {
+        window.__tocToggleObserver = new MutationObserver(function(mutations) {
+          mutations.forEach(function(mutation) {
+            if (mutation.type !== 'attributes' || mutation.attributeName !== 'class') { return; }
+            var $list = jQuery(mutation.target);
+            var $li = $list.parent('.toc-list-item');
+            if ($li.length === 0) { return; }
+            updateTocToggle($li, $list);
+          });
+        });
+        jQuery('#toc-body ol').each(function() {
+          window.__tocToggleObserver.observe(this, { attributes: true });
+        });
+      }
+    }
+    var tocConfig = Object.assign({
+      tocSelector     : '#toc-body',
+      contentSelector : '.markdown-body',
+      linkClass       : 'tocbot-link',
+      activeLinkClass : 'tocbot-active-link',
+      listClass       : 'tocbot-list',
+      isCollapsedClass: 'tocbot-is-collapsed',
+      collapsibleClass: 'tocbot-is-collapsible',
+      scrollSmooth    : true,
+      includeTitleTags: true,
+      headingsOffset  : -boardTop,
+    }, CONFIG.toc);
+    if (isExpandAllEnabled()) {
+      tocConfig.collapseDepth = 6;
+    }
+    window.tocbot.init(tocConfig);
+    if (toc.find('.toc-list-item').length > 0) {
+      toc.css('visibility', 'visible');
+    }
+    expandAllToc();
+    bindTocToggle();
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('tocbot' in window) {
+        tocbot.refresh();
+        var toc = jQuery('#toc');
+        if (toc.length === 0 || !tocbot) {
+          return;
+        }
+        if (toc.find('.toc-list-item').length > 0) {
+          toc.css('visibility', 'visible');
+        }
+        expandAllToc();
+        bindTocToggle();
+      }
+    });
+  });
+</script>
+
+
+  <script src=https://lib.baomitu.com/clipboard.js/2.0.11/clipboard.min.js></script>
+
+  <script>Fluid.plugins.codeWidget();</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/anchor-js/5.0.0/anchor.min.js', function() {
+    window.anchors.options = {
+      placement: CONFIG.anchorjs.placement,
+      visible  : CONFIG.anchorjs.visible
+    };
+    if (CONFIG.anchorjs.icon) {
+      window.anchors.options.icon = CONFIG.anchorjs.icon;
+    }
+    var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+    var res = [];
+    for (var item of el) {
+      res.push('.markdown-body > ' + item.trim());
+    }
+    if (CONFIG.anchorjs.placement === 'left') {
+      window.anchors.options.class = 'anchorjs-link-left';
+    }
+    window.anchors.add(res.join(', '));
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('anchors' in window) {
+        anchors.removeAll();
+        var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+        var res = [];
+        for (var item of el) {
+          res.push('.markdown-body > ' + item.trim());
+        }
+        if (CONFIG.anchorjs.placement === 'left') {
+          anchors.options.class = 'anchorjs-link-left';
+        }
+        anchors.add(res.join(', '));
+      }
+    });
+  });
+</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.js', function() {
+    Fluid.plugins.fancyBox();
+  });
+</script>
+
+
+  <script>Fluid.plugins.imageCaption();</script>
+
+  <script  src="/js/local-search.js" ></script>
+
+
+
+
+  
+<script src="/js/skins.js"></script>
+<script src="/js/games-hub.js"></script>
+<script src="/js/column-order.js"></script>
+<script src="/js/xmas.js"></script>
+
+
+
+<!-- 主题的启动项，将它保持在最底部 -->
+<!-- the boot of the theme, keep it at the bottom -->
+<script  src="/js/boot.js" ></script>
+
+
+  
+
+  <noscript>
+    <div class="noscript-warning">博客在允许 JavaScript 运行的环境下浏览效果更佳</div>
+  </noscript>
+</body>
+</html>

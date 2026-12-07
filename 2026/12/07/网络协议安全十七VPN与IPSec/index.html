@@ -1,0 +1,1524 @@
+
+
+<!DOCTYPE html>
+<html lang="zh-CN" data-default-color-scheme=auto>
+
+
+
+<head>
+  <meta charset="UTF-8">
+
+  <!-- 皮肤：越早越好，必须排在样式表之前。localStorage 里存着访客的选择，
+       没有记录（或记录已失效）就用站点默认值。 -->
+  <script>
+    window.LY_UI = {"default":"xmas","force":true,"allowSwitch":true,"game":true,"siteTitle":"\"零月小站\"","skins":[{"id":"default","name":"经典","desc":"Fluid 原味，干净克制","accent":"#2f4154","accent2":"#f6f8fa","game":false},{"id":"ink","name":"墨韵","desc":"暖纸底、衬线字、朱砂点缀","accent":"#2b2620","accent2":"#f3eee4","game":false},{"id":"midnight","name":"深海","desc":"深蓝夜色，为长时间阅读而调","accent":"#16324a","accent2":"#eef3f9","game":false},{"id":"glass","name":"玻璃","desc":"毛玻璃卡片 + 渐变背景","accent":"#5b7cfa","accent2":"#eef2ff","game":false},{"id":"sakura","name":"樱雾","desc":"粉紫柔和，轻盈通透","accent":"#7a4a63","accent2":"#fdf2f6","game":false},{"id":"terminal","name":"终端","desc":"等宽字体与磷光绿，极客风","accent":"#0f1a14","accent2":"#e8f5ec","game":false},{"id":"retro","name":"复古","desc":"Windows 95 视窗，青色桌面与立体边框","accent":"#008080","accent2":"#c0c0c0","game":false},{"id":"arcade","name":"街机","desc":"霓虹街机 + CRT 扫描线，附赠贪吃蛇","accent":"#0a0118","accent2":"#ffd60a","game":false},{"id":"magazine","name":"杂志","desc":"衬线大字、首字下沉、编辑式分栏","accent":"#8c1d18","accent2":"#fbf9f4","game":false},{"id":"cyber","name":"赛博","desc":"网格底纹、切角面板、霓虹辉光","accent":"#05060a","accent2":"#22d3ee","game":false},{"id":"xmas","name":"圣诞","desc":"壁炉夜景、飘雪与雪尘拖尾，节日期间整站强制","accent":"#c1443c","accent2":"#2f5d43","game":false}]};
+    (function () {
+      var cfg = window.LY_UI;
+      var fallback = (cfg.skins[0] && cfg.skins[0].id) || 'default';
+      try {
+        if (cfg.siteTitle) {
+          document.documentElement.style.setProperty('--ly-site-title', cfg.siteTitle);
+        }
+        var ids = cfg.skins.map(function (s) { return s.id; });
+        var saved = null;
+        try { saved = localStorage.getItem('ly_ui_skin'); } catch (e) {}
+        // force 时本地记录不算数：节日皮肤要对所有访客一致
+        var pick = (!cfg.force && ids.indexOf(saved) >= 0) ? saved : cfg.default;
+        if (ids.indexOf(pick) < 0) pick = fallback;
+        document.documentElement.setAttribute('data-ui', pick);
+      } catch (e) {
+        document.documentElement.setAttribute('data-ui', fallback);
+      }
+    })();
+  </script>
+
+  <!-- 小游戏清单：给 js/games-hub.js 用。放在这里（而不是页面里）是因为
+       街机皮肤的「直接开一局」入口在任何页面都可能被点到。 -->
+  <script>window.LY_GAMES = {"enabled":true,"featured":"snake","page":"/games/","dir":"/js/games/","css":"/css/games.css","games":[{"id":"snake","name":"贪吃蛇","bestMode":"high"},{"id":"g2048","name":"2048","bestMode":"high"},{"id":"tetris","name":"俄罗斯方块","bestMode":"high"},{"id":"breakout","name":"打砖块","bestMode":"high"},{"id":"minesweeper","name":"扫雷","bestMode":"low"}]};</script>
+
+  <link rel="apple-touch-icon" sizes="76x76" href="/img/fluid.png">
+  <link rel="icon" href="/img/fluid.png">
+  
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, shrink-to-fit=no">
+  <meta http-equiv="x-ua-compatible" content="ie=edge">
+  
+  <meta name="theme-color" content="#2f4154">
+  <meta name="author" content="LyZeroMoon">
+  <meta name="keywords" content="编程, 技术博客, 架构, 踩坑, 笔记">
+  
+    <meta name="description" content="VPN 与 IPSec 标签： #网络协议安全 #VPN #IPSec #AH #ESP #IKE #SA 对应第 3 章上册 P69–130。只列考点。    # 考点 考法     1 VPN 的四项功能 填空   2 对称与非对称加密的分工 简答（必考）   3 中间人攻击的原理与两种防御 简答（必考）   4 防重放的三条手段 填空   5 AH 与 ESP 各提供哪些服务 简答（必考）">
+<meta property="og:type" content="article">
+<meta property="og:title" content="【网络协议安全】（十七）VPN 与 IPSec">
+<meta property="og:url" content="https://lyzeromoon.github.io/2026/12/07/%E7%BD%91%E7%BB%9C%E5%8D%8F%E8%AE%AE%E5%AE%89%E5%85%A8%E5%8D%81%E4%B8%83VPN%E4%B8%8EIPSec/index.html">
+<meta property="og:site_name" content="零月小站">
+<meta property="og:description" content="VPN 与 IPSec 标签： #网络协议安全 #VPN #IPSec #AH #ESP #IKE #SA 对应第 3 章上册 P69–130。只列考点。    # 考点 考法     1 VPN 的四项功能 填空   2 对称与非对称加密的分工 简答（必考）   3 中间人攻击的原理与两种防御 简答（必考）   4 防重放的三条手段 填空   5 AH 与 ESP 各提供哪些服务 简答（必考）">
+<meta property="og:locale" content="zh_CN">
+<meta property="article:published_time" content="2026-12-07T10:40:00.000Z">
+<meta property="article:modified_time" content="2026-12-07T11:15:07.037Z">
+<meta property="article:author" content="LyZeroMoon">
+<meta property="article:tag" content="编程, 技术博客, 架构, 踩坑, 笔记">
+<meta name="twitter:card" content="summary_large_image">
+  
+  
+  
+  <title>【网络协议安全】（十七）VPN 与 IPSec - 零月小站</title>
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/twitter-bootstrap/4.6.1/css/bootstrap.min.css" />
+
+
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/github-markdown-css/4.0.0/github-markdown.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/hint.css/2.7.0/hint.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/KaTeX/0.16.2/katex.min.css" />
+
+
+
+<!-- 主题依赖的图标库，不要自行修改 -->
+<!-- Do not modify the link that theme dependent icons -->
+
+<link rel="stylesheet" href="//at.alicdn.com/t/c/font_1749284_5i9bdhy70f8.css">
+
+
+
+<link rel="stylesheet" href="//at.alicdn.com/t/c/font_1736178_k526ubmyhba.css">
+
+
+<link  rel="stylesheet" href="/css/main.css" />
+
+
+  <link id="highlight-css" rel="stylesheet" href="/css/highlight.css" />
+  
+    <link id="highlight-css-dark" rel="stylesheet" href="/css/highlight-dark.css" />
+  
+
+
+
+  
+<link rel="stylesheet" href="/css/kb.css">
+<link rel="stylesheet" href="/css/skins.css">
+<link rel="stylesheet" href="/css/rl.css">
+<link rel="stylesheet" href="/css/nps.css">
+<link rel="stylesheet" href="/css/post-nav.css">
+<link rel="stylesheet" href="/css/xmas.css">
+
+
+
+  <script id="fluid-configs">
+    var Fluid = window.Fluid || {};
+    Fluid.ctx = Object.assign({}, Fluid.ctx)
+    var CONFIG = {"hostname":"lyzeromoon.github.io","root":"/","version":"1.9.9","typing":{"enable":true,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":true,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":true,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"expand_all":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false},"openkounter":{"server_url":"https://open-kounter.mintimate.cn","path":"window.location.pathname","ignore_local":false},"umami":{"src":null,"website_id":null,"domains":null,"start_time":"2024-01-01T00:00:00.000Z","token":null,"api_server":null}},"search_path":"/local-search.xml","include_content_in_search":true};
+
+    if (CONFIG.web_analytics.follow_dnt) {
+      var dntVal = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
+      Fluid.ctx.dnt = dntVal && (dntVal.startsWith('1') || dntVal.startsWith('yes') || dntVal.startsWith('on'));
+    }
+  </script>
+  <script  src="/js/utils.js" ></script>
+  <script  src="/js/color-schema.js" ></script>
+  
+
+
+  
+<meta name="generator" content="Hexo 7.3.0"><link rel="alternate" href="/atom.xml" title="零月小站" type="application/atom+xml">
+</head>
+
+
+<body>
+  
+
+  <header>
+    
+
+<div class="header-inner" style="height: 70vh;">
+  
+<nav id="navbar" class="navbar fixed-top  navbar-expand-lg navbar-dark scrolling-navbar">
+  <div class="container">
+    <a class="navbar-brand" href="/">
+      <strong>零月小站</strong>
+    </a>
+
+    <button id="navbar-toggler-btn" class="navbar-toggler" type="button" data-toggle="collapse"
+            data-target="#navbarSupportedContent"
+            aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+      <div class="animated-icon"><span></span><span></span><span></span></div>
+    </button>
+
+    <!-- Collapsible content (desktop) -->
+    <div class="collapse navbar-collapse" id="navbarSupportedContent">
+      <ul class="navbar-nav ml-auto text-center">
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/" target="_self">
+                <i class="iconfont icon-home-fill"></i>
+                <span>首页</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/columns/" target="_self">
+                <i class="iconfont icon-books"></i>
+                <span>专栏</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/notes/" target="_self">
+                <i class="iconfont icon-note"></i>
+                <span>常用公式</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/resources/" target="_self">
+                <i class="iconfont icon-briefcase"></i>
+                <span>资源</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/archives/" target="_self">
+                <i class="iconfont icon-archive-fill"></i>
+                <span>归档</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/categories/" target="_self">
+                <i class="iconfont icon-category-fill"></i>
+                <span>分类</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/tags/" target="_self">
+                <i class="iconfont icon-tags-fill"></i>
+                <span>标签</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/about/" target="_self">
+                <i class="iconfont icon-user-fill"></i>
+                <span>关于</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/admin/" target="_self">
+                <i class="iconfont icon-pencil"></i>
+                <span>写作后台</span>
+              </a>
+            </li>
+          
+        
+        
+          <li class="nav-item" id="nav-games-btn">
+            <a class="nav-link" href="/games/" target="_self"
+               aria-label="小游戏" title="小游戏">
+              <svg class="nav-svg-ico" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="3.4" r="2"/><path d="M8 5.4v5.1"/><path d="M3.4 13.4h9.2"/><path d="M4.7 13.4l1.5-2.9"/><path d="M11.3 13.4l-1.5-2.9"/></svg><span>小游戏</span>
+            </a>
+          </li>
+        
+        
+          <li class="nav-item" id="search-btn">
+            <a class="nav-link" target="_self" href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
+              <i class="iconfont icon-search"></i>
+            </a>
+          </li>
+          
+        
+        
+          <li class="nav-item" id="color-toggle-btn">
+            <a class="nav-link" target="_self" href="javascript:;" aria-label="Color Toggle">
+              <i class="iconfont icon-dark" id="color-toggle-icon"></i>
+            </a>
+          </li>
+        
+        
+          <li class="nav-item" id="ui-toggle-btn">
+            <a class="nav-link" target="_self" href="javascript:;" role="button"
+               aria-label="界面风格" title="界面风格">
+              <i class="iconfont icon-brush"></i>
+            </a>
+          </li>
+        
+        
+          <li class="nav-item nav-game-only" id="arcade-game-btn">
+            <a class="nav-link" target="_self" href="javascript:;" role="button"
+               aria-label="直接开一局" title="直接开一局：贪吃蛇">
+              <svg class="nav-svg-ico" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="3.4" r="2"/><path d="M8 5.4v5.1"/><path d="M3.4 13.4h9.2"/><path d="M4.7 13.4l1.5-2.9"/><path d="M11.3 13.4l-1.5-2.9"/></svg>
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<!-- Mobile grid menu overlay -->
+<div id="mobile-grid-menu" class="d-lg-none">
+  <div class="mobile-grid-menu-inner">
+    <div class="container">
+      <div class="row">
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-home-fill"></i>
+                  <span>首页</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/columns/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-books"></i>
+                  <span>专栏</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/notes/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-note"></i>
+                  <span>常用公式</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/resources/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-briefcase"></i>
+                  <span>资源</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/archives/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-archive-fill"></i>
+                  <span>归档</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/categories/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-category-fill"></i>
+                  <span>分类</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/tags/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-tags-fill"></i>
+                  <span>标签</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/about/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-user-fill"></i>
+                  <span>关于</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/admin/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-pencil"></i>
+                  <span>写作后台</span>
+                </div>
+              </a>
+            </div>
+          
+        
+        
+          <div class="col-4 mobile-grid-cell" id="mobile-games-btn">
+            <a href="/games/" aria-label="小游戏">
+              <div class="mobile-grid-item">
+                <svg class="nav-svg-ico" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="3.4" r="2"/><path d="M8 5.4v5.1"/><path d="M3.4 13.4h9.2"/><path d="M4.7 13.4l1.5-2.9"/><path d="M11.3 13.4l-1.5-2.9"/></svg>
+                <span>小游戏</span>
+              </div>
+            </a>
+          </div>
+        
+        
+          <div class="col-4 mobile-grid-cell" id="mobile-search-btn">
+            <a href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
+              <div class="mobile-grid-item">
+                <i class="iconfont icon-search"></i>
+                <span>搜索</span>
+              </div>
+            </a>
+          </div>
+        
+        
+          <div class="col-4 mobile-grid-cell" id="mobile-color-toggle-btn"
+               data-label-light="开灯"
+               data-label-dark="关灯">
+            <a href="javascript:;" aria-label="Color Toggle">
+              <div class="mobile-grid-item">
+                <i class="iconfont icon-dark" id="mobile-color-toggle-icon"></i>
+                <span id="mobile-color-toggle-label">关灯</span>
+              </div>
+            </a>
+          </div>
+        
+        
+          <div class="col-4 mobile-grid-cell" id="mobile-ui-toggle-btn">
+            <a href="javascript:;" aria-label="界面风格">
+              <div class="mobile-grid-item">
+                <i class="iconfont icon-brush"></i>
+                <span>界面风格</span>
+              </div>
+            </a>
+          </div>
+        
+        
+          <div class="col-4 mobile-grid-cell nav-game-only" id="mobile-arcade-game-btn">
+            <a href="javascript:;" aria-label="直接开一局">
+              <div class="mobile-grid-item">
+                <svg class="nav-svg-ico" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="3.4" r="2"/><path d="M8 5.4v5.1"/><path d="M3.4 13.4h9.2"/><path d="M4.7 13.4l1.5-2.9"/><path d="M11.3 13.4l-1.5-2.9"/></svg>
+                <span>开一局</span>
+              </div>
+            </a>
+          </div>
+        
+      </div>
+    </div>
+  </div>
+</div>
+
+  
+
+<div id="banner" class="banner" parallax=true
+     style="background: url('/img/default.png') no-repeat center center; background-size: cover;">
+  <div class="full-bg-img">
+    <div class="mask flex-center" style="background-color: rgba(0, 0, 0, 0.3)">
+      <div class="banner-text text-center fade-in-up">
+        <div class="h2">
+          
+            <span id="subtitle" data-typed-text="【网络协议安全】（十七）VPN 与 IPSec"></span>
+          
+        </div>
+
+        
+          
+  <div class="mt-3">
+    
+    
+      <span class="post-meta">
+        <i class="iconfont icon-date-fill" aria-hidden="true"></i>
+        <time datetime="2026-12-07 18:40" pubdate>
+          2026年12月7日 晚上
+        </time>
+      </span>
+    
+  </div>
+
+  <div class="mt-1">
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-chart"></i>
+        
+          3.9k 字
+        
+      </span>
+    
+
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-clock-fill"></i>
+        
+        
+        
+          33 分钟
+        
+      </span>
+    
+
+    
+    
+  </div>
+
+
+        
+      </div>
+
+      
+    </div>
+  </div>
+</div>
+
+
+
+</div>
+
+  </header>
+
+  <main>
+    
+    
+      
+
+<div class="container-fluid nopadding-x">
+  <div class="row nomargin-x">
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+
+    </div>
+
+    <div class="col-lg-8 nopadding-x-md">
+      <div class="container nopadding-x-md" id="board-ctn">
+        <div id="board">
+          <article class="post-content mx-auto">
+            <h1 id="seo-header">【网络协议安全】（十七）VPN 与 IPSec</h1>
+            
+            
+              <div class="markdown-body">
+                
+                <h1 id="VPN-与-IPSec"><a class="headerlink" href="#VPN-与-IPSec"></a>VPN 与 IPSec</h1>
+<p><strong>标签：</strong> #网络协议安全 #VPN #IPSec #AH #ESP #IKE #SA</p>
+<p>对应第 3 章上册 P69–130。只列考点。</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>考点</th>
+<th>考法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>VPN 的四项功能</td>
+<td>填空</td>
+</tr>
+<tr>
+<td>2</td>
+<td>对称与非对称加密的分工</td>
+<td>简答（必考）</td>
+</tr>
+<tr>
+<td>3</td>
+<td>中间人攻击的原理与两种防御</td>
+<td>简答（必考）</td>
+</tr>
+<tr>
+<td>4</td>
+<td>防重放的三条手段</td>
+<td>填空</td>
+</tr>
+<tr>
+<td>5</td>
+<td>AH 与 ESP 各提供哪些服务</td>
+<td>简答（必考）</td>
+</tr>
+<tr>
+<td>6</td>
+<td>传输模式与隧道模式的差别</td>
+<td>选择、辨析</td>
+</tr>
+<tr>
+<td>7</td>
+<td>AH / ESP 的 IP 协议号</td>
+<td>填空</td>
+</tr>
+<tr>
+<td>8</td>
+<td>IKE 两个阶段各协商什么</td>
+<td>简答（必考）</td>
+</tr>
+<tr>
+<td>9</td>
+<td>SA 的三元组标识与单向性</td>
+<td>填空、辨析</td>
+</tr>
+<tr>
+<td>10</td>
+<td>SPD 的三种处理结果</td>
+<td>填空</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="一、VPN-的四项功能"><a class="headerlink" href="#一、VPN-的四项功能"></a>一、VPN 的四项功能</h2>
+<p>VPN 是<strong>企业网在因特网上的延伸</strong>（远程访问、分支机构、合作伙伴）。</p>
+<table>
+<thead>
+<tr>
+<th>功能</th>
+<th>靠什么实现</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>数据<strong>机密性</strong></td>
+<td>加密</td>
+</tr>
+<tr>
+<td>数据<strong>完整性</strong></td>
+<td>单向散列（Hash）</td>
+</tr>
+<tr>
+<td>数据源<strong>身份认证</strong></td>
+<td>数字签名 / 公钥 / 共享密钥</td>
+</tr>
+<tr>
+<td><strong>防重放</strong></td>
+<td>序列号（配合时间戳、随机数）</td>
+</tr>
+</tbody>
+</table>
+<h2 id="二、密码学底座"><a class="headerlink" href="#二、密码学底座"></a>二、密码学底座</h2>
+<table>
+<thead>
+<tr>
+<th>类型</th>
+<th>密钥关系</th>
+<th>代表算法</th>
+<th>速度</th>
+<th>IPSec 里拿它干什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>对称</strong></td>
+<td>加解密<strong>同一密钥</strong></td>
+<td>DES、3DES、AES</td>
+<td>快</td>
+<td><strong>加密实际数据</strong></td>
+</tr>
+<tr>
+<td><strong>非对称</strong></td>
+<td>加密与解密<strong>不同密钥</strong></td>
+<td>RSA、DH</td>
+<td>慢</td>
+<td><strong>交换密钥、身份认证</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>为什么要混用</strong>：对称快但密钥难安全传递；非对称能安全协商密钥但太慢。方案是——<strong>用非对称加密对称密钥，再用对称密钥加密数据</strong>。</p>
+<p><strong>中间人攻击</strong>：攻击者把<strong>自己的公钥</strong>分别发给双方，冒充对方。双方以为在和对方通信，实际都被攻击者看得一清二楚。<strong>非对称加密本身逃不过中间人</strong>。</p>
+<p><strong>两种防御</strong>：</p>
+<ul>
+<li><strong>PSK</strong>（预共享密钥）：双方配置时手工输入相同的密钥；</li>
+<li><strong>CA 数字证书</strong>：把身份标识与公钥绑定，由可信第三方用私钥签名，可验证有效性；国际标准 <strong>X.509</strong>，CA 呈类似 DNS 的层次结构。</li>
+</ul>
+<p><strong>HMAC</strong>：基于 Hash 的消息认证码，Hash 单向不可逆，用来做<strong>完整性校验 + 身份验证</strong>（MD5、SHA）。</p>
+<p><strong>DH 算法</strong>：在不安全通道上建立共享密钥。双方各取私钥 a、b，公开 A=g^a mod p、B=g^b mod p，各自算出 <strong>K=g^ab mod p</strong>，两者相等。</p>
+<h2 id="三、IPSec"><a class="headerlink" href="#三、IPSec"></a>三、IPSec</h2>
+<p><strong>定位</strong>：IETF 制定的一组协议（12 个 RFC），是<strong>端到端的、IP 层的安全框架</strong>，不是单个协议。</p>
+<p><strong>IPv4 的三个先天缺陷催生了它</strong>：不鉴别身份真实性、不保护完整性与机密性、地址可软件配置导致欺骗/重放/监听/篡改。</p>
+<p><strong>四类服务</strong>：机密性（加密）、完整性（单向散列）、身份验证（散列/签名/公钥）、防重放（<strong>序列号</strong>）。</p>
+<p><strong>框架四件套</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>部分</th>
+<th>可选算法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>安全协议</td>
+<td><strong>AH</strong>、<strong>ESP</strong></td>
+</tr>
+<tr>
+<td>加密</td>
+<td>DES、3DES、AES</td>
+</tr>
+<tr>
+<td>数据摘要</td>
+<td>MD5、SHA</td>
+</tr>
+<tr>
+<td>对称密钥交换</td>
+<td>DH1、DH2（由 IKE 完成）</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>协议</th>
+<th>IP 协议号</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>AH</strong></td>
+<td><strong>51</strong></td>
+</tr>
+<tr>
+<td><strong>ESP</strong></td>
+<td><strong>50</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>AH 与 ESP 的服务对比</strong>（必考）：</p>
+<table>
+<thead>
+<tr>
+<th>服务</th>
+<th>AH</th>
+<th>ESP</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>数据完整性</td>
+<td>✅</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>数据源身份认证</td>
+<td>✅</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>防重放</td>
+<td>✅</td>
+<td>✅</td>
+</tr>
+<tr>
+<td><strong>加密</strong></td>
+<td>❌</td>
+<td>✅（基本功能）</td>
+</tr>
+</tbody>
+</table>
+<p><strong>ESP 的三项认证服务是可选的，加密才是它的基本功能</strong>；AH 则完全不加密。</p>
+<p><strong>为什么还要 AH</strong>：AH 把 <strong>IP 首部的不可变部分也纳入认证范围</strong>，ESP 不认证外层 IP 头。只做认证、不做加密的场合用 AH 更轻。</p>
+<h2 id="四、两种模式"><a class="headerlink" href="#四、两种模式"></a>四、两种模式</h2>
+<table>
+<thead>
+<tr>
+<th>模式</th>
+<th>保护对象</th>
+<th>适用</th>
+<th>代价</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>传输模式</strong></td>
+<td>只保护<strong>载荷</strong>，<strong>IP 头不保护</strong></td>
+<td>两台<strong>主机</strong>之间</td>
+<td>封装简单、效率高</td>
+</tr>
+<tr>
+<td><strong>隧道模式</strong></td>
+<td>整个原报文封装进新报文，<strong>IP 头也被保护</strong></td>
+<td><strong>站点到站点</strong>（网关之间），保护多台主机</td>
+<td>多一层 IP 头，开销大</td>
+</tr>
+</tbody>
+</table>
+<h2 id="五、IKE-与-SA"><a class="headerlink" href="#五、IKE-与-SA"></a>五、IKE 与 SA</h2>
+<p><strong>SA</strong>（安全联盟）是两个 IPSec 实体协商出的协定，规定用什么协议、什么模式、什么算法、什么密钥、密钥生存期等——<strong>SA 是 IPSec 的基础</strong>。</p>
+<ul>
+<li><strong>SA 是单向的</strong>：进入 SA 处理收包，外出 SA 处理发包，所以每一方<strong>必须有两个 SA</strong>，合称 <strong>SA Bundle</strong>；</li>
+<li><strong>三元组唯一标识一个 SA</strong>：<strong>（SPI，IP 目的地址，IPSec 协议）</strong>；</li>
+<li><strong>SPD</strong>（安全策略库）决定&quot;要不要保护、怎么保护&quot;，三种处理：<strong>丢弃 / 不用 IPSec（旁路）/ 使用 IPSec</strong>；</li>
+<li><strong>SAD</strong>（安全联盟库）存放 SA 的具体参数。收包时用三元组在 SAD 里查 SA。</li>
+</ul>
+<p><strong>IKE 两阶段</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>阶段</th>
+<th>模式</th>
+<th>协商内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>阶段 1</td>
+<td>主模式（Main Mode）</td>
+<td>身份认证 + 协商 <strong>IKE SA</strong> 参数（加密、Hash、DH、认证方法、存活时间），建立一条<strong>受保护的安全通道</strong></td>
+</tr>
+<tr>
+<td>阶段 2</td>
+<td>快速模式（Quick Mode）</td>
+<td>在该通道保护下协商 <strong>IPSec SA</strong> 参数（加密、Hash、安全协议、封装模式、存活时间）</td>
+</tr>
+</tbody>
+</table>
+<p>阶段 1 的 6 条消息：<strong>1–2 提议</strong>、<strong>3–4 交换 DH 公开值与随机数</strong>、<strong>5–6 身份认证</strong>。认证方式两种：<strong>预共享密钥</strong>、<strong>证书</strong>。<strong>阶段 1 可被多个阶段 2 复用</strong>。</p>
+<p><strong>处理流程</strong>：查 SPD 决定处理方式 → 需要保护则查 IPSec SA → 没有 SA 就查/建 IKE SA → 协商出 SA 写入 SAD → 执行 AH/ESP → 转发。</p>
+<h2 id="六、易错辨析"><a class="headerlink" href="#六、易错辨析"></a>六、易错辨析</h2>
+<table>
+<thead>
+<tr>
+<th>错误说法</th>
+<th>判据</th>
+<th>反例</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>&quot;IPSec 是一个协议&quot;</td>
+<td>是<strong>一组</strong>协议/框架</td>
+<td>含 AH、ESP、IKE 等，12 个 RFC</td>
+</tr>
+<tr>
+<td>&quot;AH 也能加密&quot;</td>
+<td>AH <strong>不加密</strong></td>
+<td>只做完整性、认证、防重放</td>
+</tr>
+<tr>
+<td>&quot;ESP 的认证是必选的&quot;</td>
+<td>认证<strong>可选</strong>，加密才是基本功能</td>
+<td>可以只加密不认证</td>
+</tr>
+<tr>
+<td>&quot;ESP 也能认证外层 IP 头&quot;</td>
+<td>ESP 不认证外层 IP 头</td>
+<td>这正是 AH 存在的理由</td>
+</tr>
+<tr>
+<td>&quot;传输模式保护 IP 头&quot;</td>
+<td>传输模式<strong>不保护</strong> IP 头</td>
+<td>要保护 IP 头得用隧道模式</td>
+</tr>
+<tr>
+<td>&quot;隧道模式用于两台主机之间&quot;</td>
+<td>隧道用于<strong>站点到站点</strong></td>
+<td>主机对主机用传输模式</td>
+</tr>
+<tr>
+<td>&quot;一个 SA 就能双向通信&quot;</td>
+<td>SA <strong>单向</strong></td>
+<td>进出各一个，构成 SA Bundle</td>
+</tr>
+<tr>
+<td>&quot;SA 用四元组标识&quot;</td>
+<td>三元组（SPI、目的地址、协议）</td>
+<td>只有查 SAD 时偶尔加源地址</td>
+</tr>
+<tr>
+<td>&quot;IKE 阶段 2 是明文协商&quot;</td>
+<td>阶段 2 受<strong>阶段 1 通道保护</strong></td>
+<td>快速模式是加密的</td>
+</tr>
+<tr>
+<td>&quot;PSK 和证书是一回事&quot;</td>
+<td>PSK 是共享口令，证书靠 CA 签名</td>
+<td>两者是阶段 1 的两种认证方式</td>
+</tr>
+</tbody>
+</table>
+<h2 id="七、自测（50-题）"><a class="headerlink" href="#七、自测（50-题）"></a>七、自测（50 题）</h2>
+<p><strong>15 道选择题</strong>、<strong>10 道判断题</strong>、<strong>16 道填空题</strong>、<strong>9 道简答题</strong>。</p>
+<h3 id="选择题"><a class="headerlink" href="#选择题"></a>选择题</h3>
+<div class="rl-quiz" data-quiz="nps17"></div>
+<h3 id="判断题"><a class="headerlink" href="#判断题"></a>判断题</h3>
+<details class="ly-fold">
+<summary>10 道判断题</summary>
+<p><strong>1.</strong> VPN 的四项功能是机密性、完整性、身份认证、防重放。</p>
+<p><strong>2.</strong> 对称加密速度慢，因此 IPSec 用它来交换密钥。</p>
+<p><strong>3.</strong> 非对称加密可以抵御中间人攻击。</p>
+<p><strong>4.</strong> 数字证书的国际标准是 X.509。</p>
+<p><strong>5.</strong> AH 提供数据加密服务。</p>
+<p><strong>6.</strong> ESP 的加密是基本功能，认证是可选的。</p>
+<p><strong>7.</strong> 传输模式会保护 IP 首部。</p>
+<p><strong>8.</strong> 隧道模式适合站点到站点的 VPN。</p>
+<p><strong>9.</strong> 一个 SA 可以同时处理收包和发包。</p>
+<p><strong>10.</strong> IKE 阶段 2 的协商受阶段 1 建立的安全通道保护。</p>
+<hr>
+<p><strong>答案</strong></p>
+<ol>
+<li>对。</li>
+<li>错。对称加密快，用来加密数据；非对称慢，用来交换密钥和认证。</li>
+<li>错。非对称加密本身逃不过中间人，要靠 PSK 或证书。</li>
+<li>对。</li>
+<li>错。AH 不加密。</li>
+<li>对。</li>
+<li>错。传输模式不保护 IP 头。</li>
+<li>对。</li>
+<li>错。SA 是单向的，进出各一个。</li>
+<li>对。</li>
+</ol>
+</details>
+<h3 id="填空题"><a class="headerlink" href="#填空题"></a>填空题</h3>
+<details class="ly-fold">
+<summary>16 道填空题</summary>
+<p><strong>1.</strong> VPN 的四项功能：<strong><strong><strong>、</strong></strong></strong>、<strong><strong><strong>、</strong></strong></strong>。</p>
+<p><strong>2.</strong> 对称加密的代表算法：<strong><strong><strong>、</strong></strong></strong>、______。</p>
+<p><strong>3.</strong> 非对称加密的代表算法：<strong><strong><strong>、</strong></strong></strong>。</p>
+<p><strong>4.</strong> 数字证书的国际标准是 ______。</p>
+<p><strong>5.</strong> 防重放的三种手段：<strong><strong><strong>、</strong></strong></strong>、______。</p>
+<p><strong>6.</strong> IPSec 的两种安全协议是 ______ 和 ______。</p>
+<p><strong>7.</strong> AH 的 IP 协议号是 ______，ESP 是 ______。</p>
+<p><strong>8.</strong> ESP 相比 AH 多出的服务是 ______。</p>
+<p><strong>9.</strong> IPSec 的两种工作模式：<strong><strong><strong>、</strong></strong></strong>。</p>
+<p><strong>10.</strong> 传输模式适用于 ______ 之间，隧道模式适用于 ______ 之间。</p>
+<p><strong>11.</strong> SA 由三元组唯一标识：<strong><strong><strong>、</strong></strong></strong>、______。</p>
+<p><strong>12.</strong> SA 是 ______ 向的，一进一出合称 ______。</p>
+<p><strong>13.</strong> SPD 的三种处理结果：<strong><strong><strong>、</strong></strong></strong>、______。</p>
+<p><strong>14.</strong> IKE 阶段 1 协商 ______ SA，阶段 2 协商 ______ SA。</p>
+<p><strong>15.</strong> IKE 阶段 1 的两种认证方式：<strong><strong><strong>、</strong></strong></strong>。</p>
+<p><strong>16.</strong> IKE 阶段 2 使用的模式叫 ______ 模式。</p>
+<hr>
+<p><strong>答案</strong></p>
+<ol>
+<li>数据机密性；数据完整性；数据源身份认证；防重放。</li>
+<li>DES；3DES；AES。</li>
+<li>RSA；DH。</li>
+<li>X.509。</li>
+<li>时间戳；随机数；序列号（流水号）。</li>
+<li>AH；ESP。</li>
+<li>51；50。</li>
+<li>数据加密。</li>
+<li>传输模式；隧道模式。</li>
+<li>主机；站点（安全网关）。</li>
+<li>SPI；IP 目的地址；IPSec 协议。</li>
+<li>单；SA Bundle。</li>
+<li>丢弃；不用 IPSec（旁路）；使用 IPSec。</li>
+<li>IKE；IPSec。</li>
+<li>预共享密钥（PSK）；证书（CA）。</li>
+<li>快速（Quick）。</li>
+</ol>
+</details>
+<h3 id="简答题"><a class="headerlink" href="#简答题"></a>简答题</h3>
+<details class="ly-fold">
+<summary>9 道简答题</summary>
+<p><strong>1.</strong> VPN 的四项功能分别靠什么技术实现？</p>
+<p><strong>2.</strong> 为什么 IPSec 要同时用对称与非对称加密？</p>
+<p><strong>3.</strong> 简述中间人攻击的过程与两种防御。</p>
+<p><strong>4.</strong> AH 与 ESP 在服务上有何区别？为什么有了 ESP 还需要 AH？</p>
+<p><strong>5.</strong> 传输模式与隧道模式的区别是什么？</p>
+<p><strong>6.</strong> SA 是什么？为什么说 SA 是单向的？</p>
+<p><strong>7.</strong> SPD 与 SAD 各起什么作用？</p>
+<p><strong>8.</strong> IKE 的两个阶段各做什么？为什么阶段 2 是安全的？</p>
+<p><strong>9.</strong> 简述 IPSec 处理一个出站数据报的流程。</p>
+<hr>
+<p><strong>答案</strong></p>
+<ol>
+<li>机密性靠加密；完整性靠单向散列；身份认证靠数字签名/公钥/共享密钥；防重放靠序列号。</li>
+<li>对称加密快但密钥分发不安全，非对称加密能安全协商密钥但太慢；于是用非对称加密对称密钥，再用对称密钥加密数据。</li>
+<li>攻击者把自身公钥分别冒充发给双方，双方都用攻击者的公钥加密，攻击者解密后转发，从而全程可见；防御：预共享密钥 PSK、CA 签发的数字证书。</li>
+<li>AH 提供完整性、身份认证、防重放但不加密；ESP 在此之上增加加密，且认证可选。AH 把 IP 首部不可变部分纳入认证范围，ESP 不认证外层 IP 头，只做认证不要加密时用 AH 更合适。</li>
+<li>传输模式只保护载荷、IP 头不保护，适合主机到主机；隧道模式把整个原报文封装进新报文、IP 头也被保护，适合站点到站点的网关之间。</li>
+<li>SA 是双方协商出的安全协定（协议、模式、算法、密钥、生存期等），是 IPSec 的基础；因为它只描述一个方向的处理参数，所以收和发各需一个 SA。</li>
+<li>SPD 存放安全策略，决定流量是丢弃、旁路还是使用 IPSec；SAD 存放已建立的 SA 参数，收包时按三元组查找对应 SA。</li>
+<li>阶段 1 用主模式完成身份认证并协商 IKE SA，建立安全通道；阶段 2 用快速模式协商 IPSec SA。因为阶段 2 的全部报文都在阶段 1 建立的加密通道内传输。</li>
+<li>查 SPD 决定是否保护 → 需要保护则查 IPSec SA → 无 SA 则通过 IKE 协商 → 结果写入 SAD → 按 SA 执行 AH/ESP 处理 → 转发。</li>
+</ol>
+</details>
+
+                
+              </div>
+            
+
+            
+
+            <hr/>
+            <div>
+              <div class="post-metas my-3">
+  
+    <div class="post-meta mr-3 d-flex align-items-center">
+      <i class="iconfont icon-category"></i>
+      
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/%E7%BD%91%E7%BB%9C%E5%8D%8F%E8%AE%AE%E5%AE%89%E5%85%A8/" class="category-chain-item">网络协议安全</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+    </div>
+  
+  
+</div>
+
+
+              
+  
+
+  <div class="license-box my-3">
+    <div class="license-title">
+      <div>【网络协议安全】（十七）VPN 与 IPSec</div>
+      <div>https://lyzeromoon.github.io/2026/12/07/网络协议安全十七VPN与IPSec/</div>
+    </div>
+    <div class="license-meta">
+      
+        <div class="license-meta-item">
+          <div>作者</div>
+          <div>LyZeroMoon</div>
+        </div>
+      
+      
+        <div class="license-meta-item license-meta-date">
+          <div>发布于</div>
+          <div>2026年12月7日</div>
+        </div>
+      
+      
+      
+        <div class="license-meta-item">
+          <div>许可协议</div>
+          <div>
+            
+              
+              
+                <a class="print-no-link" target="_blank" href="https://creativecommons.org/licenses/by/4.0/">
+                  <span class="hint--top hint--rounded" aria-label="BY - 署名">
+                    <i class="iconfont icon-cc-by"></i>
+                  </span>
+                </a>
+              
+            
+          </div>
+        </div>
+      
+    </div>
+    <div class="license-icon iconfont"></div>
+  </div>
+
+
+
+              
+                <div class="post-prevnext my-3">
+                  
+                  
+                  <article class="post-prev col-6">
+                    
+                      <a href="/2026/12/07/%E7%BD%91%E7%BB%9C%E5%8D%8F%E8%AE%AE%E5%AE%89%E5%85%A8%E5%8D%81%E5%85%ADACL%E4%B8%8ENAT/" title="【网络协议安全】（十六）ACL 与 NAT">
+                        <i class="iconfont icon-arrowleft"></i>
+                        <span class="hidden-mobile">【网络协议安全】（十六）ACL 与 NAT</span>
+                        <span class="visible-mobile">上一篇</span>
+                      </a>
+                    
+                  </article>
+                  <article class="post-next col-6">
+                    
+                      <a href="/2026/12/07/%E7%BD%91%E7%BB%9C%E5%8D%8F%E8%AE%AE%E5%AE%89%E5%85%A8%E5%8D%81%E5%85%ABIPv6%E5%9C%B0%E5%9D%80%E4%B8%8ENDP/" title="【网络协议安全】（十八）IPv6 地址、ICMPv6 与 NDP">
+                        <span class="hidden-mobile">【网络协议安全】（十八）IPv6 地址、ICMPv6 与 NDP</span>
+                        <span class="visible-mobile">下一篇</span>
+                        <i class="iconfont icon-arrowright"></i>
+                      </a>
+                    
+                  </article>
+                </div>
+              
+            </div>
+
+            
+  
+  
+    <article id="comments" lazyload>
+      
+    <div id="giscus" class="giscus"></div>
+    <script type="text/javascript">
+      Fluid.utils.loadComments('#giscus', function() {
+        var options = {"repo":"LyZeroMoon/LyZeroMoon.github.io","repo-id":"R_kgDOVHG-_g","category":"General","category-id":"DIC_kwDOVHG-_s4DIUgl","theme-light":"light","theme-dark":"dark","mapping":"pathname","reactions-enabled":1,"emit-metadata":0,"input-position":"top","lang":"zh-CN"};
+        var attributes = {};
+        for (let option in options) {
+          if (!option.startsWith('theme-')) {
+            var key = option.startsWith('data-') ? option : 'data-' + option;
+            attributes[key] = options[option];
+          }
+        }
+        var light = 'light';
+        var dark = 'dark';
+        window.GiscusThemeLight = light;
+        window.GiscusThemeDark = dark;
+        attributes['data-theme'] = document.documentElement.getAttribute('data-user-color-scheme') === 'dark' ? dark : light;
+        for (let attribute in attributes) {
+          var value = attributes[attribute];
+          if (value === undefined || value === null || value === '') {
+            delete attributes[attribute];
+          }
+        }
+        var s = document.createElement('script');
+        s.setAttribute('src', 'https://giscus.app/client.js');
+        s.setAttribute('crossorigin', 'anonymous');
+        for (let attribute in attributes) {
+          s.setAttribute(attribute, attributes[attribute]);
+        }
+        var ss = document.getElementsByTagName('script');
+        var e = ss.length > 0 ? ss[ss.length - 1] : document.head || document.documentElement;
+        e.parentNode.insertBefore(s, e.nextSibling);
+      });
+    </script>
+    <noscript>Please enable JavaScript to view the comments</noscript>
+
+
+    </article>
+  
+
+
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+  <aside class="sidebar" style="margin-left: -1rem">
+    <div id="toc">
+  <p class="toc-header">
+    <i class="iconfont icon-list"></i>
+    <span>目录</span>
+  </p>
+  <div class="toc-body" id="toc-body"></div>
+</div>
+
+
+
+  </aside>
+
+
+    </div>
+  </div>
+</div>
+
+
+
+<nav class="psn" aria-label="文章翻页">
+  
+  <a class="psn-item psn-prev" href="/2026/12/07/%E7%BD%91%E7%BB%9C%E5%8D%8F%E8%AE%AE%E5%AE%89%E5%85%A8%E5%8D%81%E5%85%ADACL%E4%B8%8ENAT/"
+     title="上一篇：【网络协议安全】（十六）ACL 与 NAT" aria-label="上一篇：【网络协议安全】（十六）ACL 与 NAT">
+    <span class="psn-btn">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg>
+    </span>
+    <span class="psn-tip"><b>上一篇</b><em>【网络协议安全】（十六）ACL 与 NAT</em></span>
+  </a>
+  
+  
+  <a class="psn-item psn-next" href="/2026/12/07/%E7%BD%91%E7%BB%9C%E5%8D%8F%E8%AE%AE%E5%AE%89%E5%85%A8%E5%8D%81%E5%85%ABIPv6%E5%9C%B0%E5%9D%80%E4%B8%8ENDP/"
+     title="下一篇：【网络协议安全】（十八）IPv6 地址、ICMPv6 与 NDP" aria-label="下一篇：【网络协议安全】（十八）IPv6 地址、ICMPv6 与 NDP">
+    <span class="psn-tip"><b>下一篇</b><em>【网络协议安全】（十八）IPv6 地址、ICMPv6 与 NDP</em></span>
+    <span class="psn-btn">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+    </span>
+  </a>
+  
+</nav>
+
+
+
+
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+  
+  
+
+
+
+
+
+
+
+
+    
+
+    
+      <a id="scroll-top-button" aria-label="TOP" href="#" role="button">
+        <i class="iconfont icon-arrowup" aria-hidden="true"></i>
+      </a>
+    
+
+    
+      <div class="modal fade" id="modalSearch" tabindex="-1" role="dialog" aria-labelledby="ModalLabel"
+     aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header text-center">
+        <h4 class="modal-title w-100 font-weight-bold">搜索</h4>
+        <button type="button" id="local-search-close" class="close" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body mx-3">
+        <div class="md-form mb-5">
+          <input type="text" id="local-search-input" class="form-control validate">
+          <label data-error="x" data-success="v" for="local-search-input">关键词</label>
+        </div>
+        <div class="list-group" id="local-search-result"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+    
+
+    
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+  
+    <div class="footer-content">
+       <a href="/atom.xml" target="_blank" rel="noopener" title="订阅本站更新"><i class="iconfont icon-rss"></i> RSS 订阅</a> &nbsp;·&nbsp; <a href="https://hexo.io" target="_blank" rel="nofollow noopener"><span>Hexo</span></a> <i class="iconfont icon-love"></i> <a href="https://github.com/fluid-dev/hexo-theme-fluid" target="_blank" rel="nofollow noopener"><span>Fluid</span></a> 
+    </div>
+  
+  
+  
+</div>
+
+  </footer>
+
+  <!-- Scripts -->
+  
+  <script  src="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.js" ></script>
+  <link  rel="stylesheet" href="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.css" />
+
+  <script>
+    NProgress.configure({"showSpinner":false,"trickleSpeed":100})
+    NProgress.start()
+    window.addEventListener('load', function() {
+      NProgress.done();
+    })
+  </script>
+
+
+<script  src="https://lib.baomitu.com/jquery/3.6.4/jquery.min.js" ></script>
+<script  src="https://lib.baomitu.com/twitter-bootstrap/4.6.1/js/bootstrap.min.js" ></script>
+<script  src="/js/events.js" ></script>
+<script  src="/js/plugins.js" ></script>
+
+
+
+  <script  src="https://lib.baomitu.com/typed.js/2.0.12/typed.min.js" ></script>
+  <script>
+    (function (window, document) {
+      var typing = Fluid.plugins.typing;
+      var subtitle = document.getElementById('subtitle');
+      if (!subtitle || !typing) {
+        return;
+      }
+      var text = subtitle.getAttribute('data-typed-text');
+      
+        typing(text);
+      
+    })(window, document);
+  </script>
+
+
+
+
+  
+    <script  src="/js/img-lazyload.js" ></script>
+  
+
+
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/tocbot/4.20.1/tocbot.min.js', function() {
+    var toc = jQuery('#toc');
+    if (toc.length === 0 || !window.tocbot) { return; }
+    var boardCtn = jQuery('#board-ctn');
+    var boardTop = boardCtn.offset().top;
+
+    function isExpandAllEnabled() {
+      return CONFIG.toc && CONFIG.toc.expand_all === true;
+    }
+    function expandAllToc() {
+      if (!isExpandAllEnabled()) { return; }
+      jQuery('#toc-body .tocbot-is-collapsed').removeClass('tocbot-is-collapsed');
+    }
+    function updateTocToggle($li, $childList) {
+      var $toggle = $li.children('.toc-toggle');
+      if ($toggle.length === 0) { return; }
+      var collapsed = $childList.hasClass('tocbot-is-collapsed');
+      $toggle
+        .toggleClass('toc-toggle-collapsed', collapsed)
+        .toggleClass('toc-toggle-expanded', !collapsed);
+    }
+    function bindTocToggle() {
+      if (!isExpandAllEnabled()) { return; }
+      jQuery('#toc-body .toc-list-item').each(function() {
+        var $li = jQuery(this);
+        var $childList = $li.children('ol');
+        if ($childList.length === 0) {
+          if ($li.children('.toc-toggle').length === 0) {
+            $li.prepend('<span class="toc-toggle toc-toggle-placeholder" aria-hidden="true">›</span>');
+          }
+          return;
+        }
+
+        if ($li.children('.toc-toggle').length === 0) {
+          $li.prepend('<span class="toc-toggle toc-toggle-expanded" aria-hidden="true">›</span>');
+        }
+        updateTocToggle($li, $childList);
+      });
+      jQuery('#toc-body').off('click.tocToggle').on('click.tocToggle', '.toc-toggle', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var $li = jQuery(this).parent('.toc-list-item');
+        var $childList = $li.children('ol');
+        if ($childList.length === 0) { return; }
+        $childList.toggleClass('tocbot-is-collapsed');
+        updateTocToggle($li, $childList);
+      });
+      if (!window.__tocToggleObserver) {
+        window.__tocToggleObserver = new MutationObserver(function(mutations) {
+          mutations.forEach(function(mutation) {
+            if (mutation.type !== 'attributes' || mutation.attributeName !== 'class') { return; }
+            var $list = jQuery(mutation.target);
+            var $li = $list.parent('.toc-list-item');
+            if ($li.length === 0) { return; }
+            updateTocToggle($li, $list);
+          });
+        });
+        jQuery('#toc-body ol').each(function() {
+          window.__tocToggleObserver.observe(this, { attributes: true });
+        });
+      }
+    }
+    var tocConfig = Object.assign({
+      tocSelector     : '#toc-body',
+      contentSelector : '.markdown-body',
+      linkClass       : 'tocbot-link',
+      activeLinkClass : 'tocbot-active-link',
+      listClass       : 'tocbot-list',
+      isCollapsedClass: 'tocbot-is-collapsed',
+      collapsibleClass: 'tocbot-is-collapsible',
+      scrollSmooth    : true,
+      includeTitleTags: true,
+      headingsOffset  : -boardTop,
+    }, CONFIG.toc);
+    if (isExpandAllEnabled()) {
+      tocConfig.collapseDepth = 6;
+    }
+    window.tocbot.init(tocConfig);
+    if (toc.find('.toc-list-item').length > 0) {
+      toc.css('visibility', 'visible');
+    }
+    expandAllToc();
+    bindTocToggle();
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('tocbot' in window) {
+        tocbot.refresh();
+        var toc = jQuery('#toc');
+        if (toc.length === 0 || !tocbot) {
+          return;
+        }
+        if (toc.find('.toc-list-item').length > 0) {
+          toc.css('visibility', 'visible');
+        }
+        expandAllToc();
+        bindTocToggle();
+      }
+    });
+  });
+</script>
+
+
+  <script src=https://lib.baomitu.com/clipboard.js/2.0.11/clipboard.min.js></script>
+
+  <script>Fluid.plugins.codeWidget();</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/anchor-js/5.0.0/anchor.min.js', function() {
+    window.anchors.options = {
+      placement: CONFIG.anchorjs.placement,
+      visible  : CONFIG.anchorjs.visible
+    };
+    if (CONFIG.anchorjs.icon) {
+      window.anchors.options.icon = CONFIG.anchorjs.icon;
+    }
+    var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+    var res = [];
+    for (var item of el) {
+      res.push('.markdown-body > ' + item.trim());
+    }
+    if (CONFIG.anchorjs.placement === 'left') {
+      window.anchors.options.class = 'anchorjs-link-left';
+    }
+    window.anchors.add(res.join(', '));
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('anchors' in window) {
+        anchors.removeAll();
+        var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+        var res = [];
+        for (var item of el) {
+          res.push('.markdown-body > ' + item.trim());
+        }
+        if (CONFIG.anchorjs.placement === 'left') {
+          anchors.options.class = 'anchorjs-link-left';
+        }
+        anchors.add(res.join(', '));
+      }
+    });
+  });
+</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.js', function() {
+    Fluid.plugins.fancyBox();
+  });
+</script>
+
+
+  <script>Fluid.plugins.imageCaption();</script>
+
+  <script  src="/js/local-search.js" ></script>
+
+
+
+
+  
+<script src="/js/skins.js"></script>
+<script src="/js/games-hub.js"></script>
+<script src="/js/column-order.js"></script>
+<script src="/js/xmas.js"></script>
+
+
+
+<!-- 主题的启动项，将它保持在最底部 -->
+<!-- the boot of the theme, keep it at the bottom -->
+<script  src="/js/boot.js" ></script>
+
+
+  
+
+  <noscript>
+    <div class="noscript-warning">博客在允许 JavaScript 运行的环境下浏览效果更佳</div>
+  </noscript>
+</body>
+</html>
