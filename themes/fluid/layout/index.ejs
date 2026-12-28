@@ -7,14 +7,36 @@ page.banner_img_height = theme.index.banner_img_height
 page.banner_mask_alpha = theme.index.banner_mask_alpha
 %>
 
-<h1 style="display: none"><%= config.title %></h1>
+<%
+var topics = site.categories.filter(c => c.length && !c.parent).sort('name').toArray()
+var columns = site.data.columns || []
+%>
+<h1 class="sr-only"><%= config.title %></h1>
+<% if (page.current === 1 && topics.length) { %>
+  <nav class="study-topics" aria-label="学习专栏">
+    <% topics.forEach(function(cat) {
+      var meta = columns.find(c => c.name === cat.name) || {}
+    %>
+      <a href="<%= url_for(cat.path) %>" style="--topic-color:<%= meta.color || 'var(--post-link-color)' %>">
+        <i class="<%= meta.icon || 'iconfont icon-book' %>" aria-hidden="true"></i>
+        <strong><%= cat.name %></strong>
+        <span><%= cat.length %> 篇　→</span>
+      </a>
+    <% }) %>
+  </nav>
+<% } %>
+<div class="study-heading">
+  <h2><%= page.current === 1 ? '最新笔记' : '往期笔记' %></h2>
+  <a href="<%= url_for('/archives/') %>">全部 <%= site.posts.length %> 篇 →</a>
+</div>
+<div class="study-feed">
 <% page.posts.each(function (post) { %>
   <div class="row mx-auto index-card">
     <% var post_url = url_for(post.path), index_img = post.index_img || theme.post.default_index_img %>
     <% if (index_img) { %>
       <div class="col-12 col-md-4 m-auto index-img">
         <a href="<%= post_url %>" target="<%- theme.index.post_url_target %>">
-          <img src="<%= url_for(index_img) %>" alt="<%= post.title %>">
+          <img loading="lazy" decoding="async" src="<%= url_for(index_img) %>" alt="<%= post.title %>">
         </a>
       </div>
     <% } %>
@@ -28,12 +50,17 @@ page.banner_mask_alpha = theme.index.banner_mask_alpha
         </a>
       </h2>
 
-      <% var excerpt = post.description || post.excerpt || (theme.index.auto_excerpt.enable && !post.encrypt && post.content) %>
-      <a class="index-excerpt <%= index_img ? '' : 'index-excerpt__noimg' %>" href="<%= post_url %>" target="<%- theme.index.post_url_target %>">
-        <div>
-          <%- strip_html(excerpt).substring(0, 200).trim().replace(/\n/g, ' ') %>
-        </div>
-      </a>
+      <%
+        var summary = post.description || post.excerpt
+        if (!summary && theme.index.auto_excerpt.enable && !post.encrypt) {
+          var labels = (post.raw || '').match(/^\*\*标签：\*\*([^\r\n]+)/m)
+          summary = labels ? labels[1].split('#').map(t => t.trim()).filter(Boolean).slice(1).join(' · ') : ''
+          if (!summary) summary = post.content
+        }
+      %>
+      <% if (summary) { %>
+        <div class="study-summary"><%= strip_html(summary).replace(/\s+/g, ' ').trim().slice(0, 160) %></div>
+      <% } %>
 
       <div class="index-btm post-metas">
         <% if (theme.index.post_meta.date) { %>
@@ -63,4 +90,5 @@ page.banner_mask_alpha = theme.index.banner_mask_alpha
   </div>
 <% }) %>
 
+</div>
 <%- partial('_partials/paginator') %>

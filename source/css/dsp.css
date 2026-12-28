@@ -1,0 +1,17 @@
+.dsp-course { line-height:1.85; color:var(--text-color) }
+.dsp-course small,.dsp-course b,.dsp-course output { color:var(--post-link-color); font-weight:700 }
+.dsp-course h2,.dsp-course h3 { margin:.6rem 0; line-height:1.45; font-weight:700 }
+.dsp-course h3 { font-size:1.22rem }
+.dsp-course nav { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr)); gap:.5rem }
+.dsp-course section { scroll-margin-top:6rem; padding:1.6rem 0; border-bottom:1px solid var(--kb-tint-2) }
+.dsp-course a { background:var(--kb-tint); padding:.45rem .75rem; border-radius:.6rem; display:inline-block; color:inherit }
+.dsp-course .dsp-read { margin:0 .35rem .35rem 0; font-size:.9rem }
+.dsp-course a:hover,.dsp-course a:focus-visible { color:var(--post-link-color); background:var(--kb-link-bg) }
+.dsp-demo { padding:1rem; border-radius:1rem; background:var(--kb-tint); font-size:.93rem }
+.dsp-demo label,.dsp-demo input,.dsp-demo svg { display:block; width:100% }
+.dsp-demo input { accent-color:var(--post-link-color); margin:.6rem 0; cursor:pointer }
+.dsp-demo output { float:right }
+.dsp-demo svg { color:var(--post-link-color); margin:.6rem 0 }
+
+.dsp-demo { margin:.85rem 0; }
+.dsp-course nav a { font-size:.93rem; }

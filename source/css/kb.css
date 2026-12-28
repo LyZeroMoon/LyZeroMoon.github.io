@@ -264,3 +264,60 @@ a.wikilink:hover {
   overscroll-behavior-x: contain;
   -webkit-overflow-scrolling: touch;
 }
+
+/* Home: category shortcuts and compact reading list */
+.study-topics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .85rem;
+  margin: 0 0 2rem;
+}
+.study-topics a {
+  display: grid;
+  gap: .45rem;
+  padding: 1.1rem;
+  border-radius: 14px;
+  color: var(--text-color);
+  border: 1px solid color-mix(in srgb, var(--topic-color) 24%, transparent);
+  background: color-mix(in srgb, var(--topic-color) 7%, transparent);
+}
+.study-topics i {
+  color: color-mix(in srgb, var(--topic-color) 70%, var(--text-color));
+  font-size: 1.35rem;
+}
+.study-topics a:hover, .study-topics a:focus-visible {
+  border-color: var(--topic-color);
+  background: color-mix(in srgb, var(--topic-color) 14%, transparent);
+}
+.study-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: .6rem;
+}
+.study-heading h2 { margin: 0; font-size: 1.25rem; font-weight: 700; }
+.study-heading a { color: var(--post-link-color); font-size: .9rem; }
+.study-topics span, .study-summary { color: var(--sec-text-color); font-size: .9rem; }
+.study-feed .index-card { margin-bottom: .75rem; }
+.study-feed .index-info { padding: 1rem 0; }
+.study-feed .index-header {
+  font-size: 1.18rem;
+  white-space: normal;
+  display: block;
+  overflow-wrap: anywhere;
+}
+.study-summary {
+  margin: .2rem 0 .65rem;
+  line-height: 1.65;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.study-feed .index-card + .index-card { border-top: 1px solid var(--kb-tint-2); }
+@media (max-width: 767px) {
+  .study-topics { grid-template-columns: 1fr; gap: .5rem; margin-bottom: 1.5rem; }
+  .study-topics a { grid-template-columns: auto 1fr auto; align-items: center; padding: .65rem .85rem; gap: .8rem; }
+  .study-feed .index-header { font-size: 1.08rem; }
+}

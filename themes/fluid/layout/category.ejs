@@ -16,4 +16,8 @@ var cat = site.categories.find({name: page.category}).filter(cat => cat.length).
 var rows = cat ? colSortedPosts(cat.posts.toArray()) : []
 %>
 
+<% if (page.category === '数字信号处理DSP') { %>
+  <%- partial('_partials/dsp.ejs', { rows: rows }) %>
+<% } %>
+
 <%- partial('_partials/column-list.ejs', { rows: rows }) %>

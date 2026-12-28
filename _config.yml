@@ -29,6 +29,7 @@ category_dir: categories
 code_dir: downloads/code
 i18n_dir: :lang
 skip_render:
+  - 'dsp-lab-parallel/**'
   - 'admin/**'
   - '2026/10/13/DSP-ONE/**'
   - '2026/10/13/DSP-two/**'
@@ -94,6 +95,7 @@ pagination_dir: page
 ## include:/exclude: options only apply to the 'source/' folder
 include:
 exclude:
+  - 'dsp-lab-parallel/README.txt'
 ignore:
 
 # Extensions
