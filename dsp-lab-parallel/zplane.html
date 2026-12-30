@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Z 变换与零极点实验 · 零月小站 DSP</title>
+<style>
+:root{color-scheme:light dark;--paper:#f5f8fb;--card:#fff;--ink:#17283a;--muted:#52677c;--line:#cfdbe5;--accent:#176d92;--pole:#ca493f;--zero:#157caa;--ok:#23765d;--warn:#a44434} @media(prefers-color-scheme:dark){:root{--paper:#111923;--card:#1b2733;--ink:#e5edf5;--muted:#a9b9cb;--line:#384a5a;--accent:#6dc1ea;--pole:#ff958b;--zero:#7dc8f2;--ok:#7cd2aa;--warn:#ffaf98}}
+*{box-sizing:border-box}body{margin:0;font:16px/1.7 system-ui,-apple-system,"Microsoft YaHei","PingFang SC",sans-serif;background:var(--paper);color:var(--ink)}header,main{max-width:1140px;margin:auto;padding:22px 18px}header{padding-top:34px}.kicker{font-weight:700;color:var(--accent);letter-spacing:1px;font-size:.78rem}h1{font-size:clamp(1.6rem,4vw,2.45rem);margin:.25rem 0 .6rem;line-height:1.25}h2{font-size:1.22rem;margin:.1rem 0 12px}p{margin:.5rem 0 1rem}.sub{color:var(--muted);max-width:860px}.lab{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:16px}.card{background:var(--card);border:1px solid var(--line);padding:17px;border-radius:16px;box-shadow:0 2px 12px #10203509;min-width:0}.ctrl{display:grid;gap:9px}.ctrl label{font-size:.9rem;font-weight:600}.ctrl output{float:right;font-variant-numeric:tabular-nums;color:var(--accent)}input[type=range]{accent-color:var(--accent);width:100%;margin:0 0 8px;min-height:24px}button{font:inherit;cursor:pointer;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:99px;font-size:.83rem;padding:5px 13px}button:hover,button:focus-visible{border-color:var(--accent);color:var(--accent)}.presets{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0 17px}.chart{width:100%;height:auto;display:block;overflow:visible}.plot-wrap{margin:0 0 14px}.note{font-size:.82rem;color:var(--muted)}.legend{display:flex;gap:18px;font-size:.84rem;flex-wrap:wrap}.p{color:var(--pole);font-weight:700}.z{color:var(--zero);font-weight:700}.status{border-radius:10px;padding:12px;background:var(--paper);font-size:.92rem;margin:12px 0;border-left:4px solid var(--ok)}.status.bad{border-color:var(--warn)}.status strong{color:var(--ok)}.status.bad strong{color:var(--warn)}.formula{font-family:ui-monospace,Consolas,monospace;font-size:.93rem;margin:8px 0;padding:11px;background:var(--paper);border-radius:8px;overflow:auto;white-space:nowrap}.guide{display:grid;gap:16px;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:16px}.guide h3{margin:0 0 .2rem;font-size:1.06rem}details{background:var(--paper);border-radius:8px;padding:9px 12px;margin-top:10px}summary{cursor:pointer;font-weight:600}a{color:var(--accent)}footer{font-size:.83rem;color:var(--muted);margin:25px 0 14px}svg text{fill:var(--muted);font:11px system-ui,sans-serif}svg .grid{stroke:var(--line);stroke-width:1}svg .axis{stroke:var(--muted);stroke-width:1;opacity:.65}#plane{touch-action:none;cursor:crosshair}svg .pole{stroke:var(--pole);stroke-width:3.6;fill:none;cursor:grab}svg .zero{stroke:var(--zero);stroke-width:2.8;fill:var(--card);cursor:grab}@media(max-width:750px){.lab,.guide{grid-template-columns:1fr}.card{padding:14px}header,main{padding:15px 12px}header{padding-top:25px}}
+</style></head><body>
+<header><div class="kicker">零月小站 / DSP LAB · 离散时间系统</div><h1>移动零极点，看看频率响应怎样改变</h1><p class="sub">一个极点离单位圆越来越近，为什么会让某个频率分量被放大？又为什么因果系统的极点必须位于单位圆内才能保证 BIBO 稳定？把同一个二阶系统放到 z 平面、频域和时域同时观察。</p><a href="./index.html">← DSP 互动实验补充</a></header>
+<main>
+<div class="lab">
+<section class="card"><h2>1. z 平面与参数</h2>
+<div class="legend"><span class="p">× 极点</span><span class="z">○ 零点</span><span>虚线：单位圆</span></div>
+<svg id="plane" class="chart" viewBox="0 0 340 320" role="img" aria-label="可拖动的共轭零点和极点，单位圆"></svg>
+<p class="note">拖动任意红叉或蓝圈，也可用下方滑块精确设置。另一个共轭点自动移动，使系统系数保持为实数。</p>
+<div class="presets"><button data-preset="res">窄带共振</button><button data-preset="notch">陷波</button><button data-preset="unstable">因果不稳定</button><button data-preset="cancel">精确抵消</button><button data-preset="reset">重置</button></div>
+<div class="ctrl">
+<label for="rp">极点半径 rₚ <output id="rpv"></output></label><input id="rp" type="range" min="0" max="1.4" step=".01" value=".78">
+<label for="ap">极点角度 θₚ / π <output id="apv"></output></label><input id="ap" type="range" min="0" max="1" step=".01" value=".33">
+<label for="rz">零点半径 r𝓏 <output id="rzv"></output></label><input id="rz" type="range" min="0" max="1.4" step=".01" value=".45">
+<label for="az">零点角度 θ𝓏 / π <output id="azv"></output></label><input id="az" type="range" min="0" max="1" step=".01" value=".75">
+</div><div id="status" class="status" aria-live="polite"></div><div id="formula" class="formula"></div></section>
+<section class="card"><h2>2. 频域与时域</h2>
+<div class="plot-wrap"><strong>单位圆上的幅度 |H(eʲω)|（dB）</strong><svg id="mag" class="chart" viewBox="0 0 600 218" role="img" aria-label="频率幅度响应"></svg><p class="note" id="maginfo"></p></div>
+<div class="plot-wrap"><strong>单位圆上的相位 ∠H(eʲω)（rad）</strong><svg id="phase" class="chart" viewBox="0 0 600 190" role="img" aria-label="主值相位响应"></svg><p class="note">显示相位主值（−π, π]，遇到相位缠绕或响应为零时断线，而不是把跳变误读为连续变化。</p></div>
+<div class="plot-wrap"><strong>因果冲激响应 h[n]（前 36 点）</strong><svg id="imp" class="chart" viewBox="0 0 600 195" role="img" aria-label="冲激响应前36个样本"></svg><p class="note">纵轴自动缩放。前 36 点不替代数学上的稳定性判据。</p></div>
+</section></div>
+<section class="guide">
+<article class="card"><h3>为什么单位圆是频率轴？</h3><p>Z 变换定义为 X(z)=Σx[n]z⁻ⁿ。把 z=eʲω 代入，得到离散时间傅里叶变换（前提是单位圆属于收敛域）。因此极点、零点到单位圆各点的距离决定频响。</p><div class="formula">H(z) = ∏(1−zᵢ z⁻¹) / ∏(1−pᵢ z⁻¹)</div><p>在单位圆上，每个因子的模长都等于相应点到 eʲω 的距离。靠近极点，分母小；靠近零点，分子小。</p></article>
+<article class="card"><h3>稳定性与 ROC</h3><p>对因果有理 LTI 系统，消去公共因子后，ROC 位于最外极点之外。BIBO 稳定要求 Σ|h[n]| &lt; ∞，等价于 ROC 包含单位圆。因果系统因此要求全部非抵消极点的模小于 1。</p><p>不能只看到极点半径就判断任意系统：若未指定因果性，同一代数式配不同 ROC 可以代表不同冲激响应。</p></article>
+<article class="card"><h3>开卷例题：先算再看答案</h3><p>某因果系统 H(z)=1/(1−0.8z⁻¹)。求 ROC、h[n]、H(1) 及稳定性。</p><details><summary>展开详细答案</summary><p>按几何级数展开（|z|&gt;0.8），H(z)=Σₙ₌₀∞0.8ⁿz⁻ⁿ，所以 h[n]=0.8ⁿu[n]。H(1)=1/(1−0.8)=5。绝对和为 5，ROC 包含单位圆，因此稳定。</p><p>若系数改为 1.1，因果 ROC 为 |z|&gt;1.1，单位圆不在其中，系统不稳定。代数式在 z=1 处仍可取值，但不代表绝对收敛的 DTFT。</p></details></article>
+<article class="card"><h3>三分钟实验</h3><ol><li>点击窄带共振，把 rₚ 从 .8 调至 .96，观察峰变高变窄。</li><li>点击陷波，把蓝圈移在单位圆上，幅度曲线出现凹口。</li><li>使用“不稳定”，观察 h[n] 增长。不要把单位圆代入的形式表达当作收敛频谱。</li><li>点击精确抵消；虽然图上有极点，但约分后 H=1。本实验只保证数学上的输入输出稳定，真实实现中的近似抵消要留裕量。</li></ol></article>
+</section>
+<footer>自编教学补充实验 · 根据课程的 Z 变换与系统分析章节范围设计，非教师课件逐页整理。使用完全合成的数学例子。</footer>
+</main>
+<script>
+const I=id=>document.getElementById(id),pi=Math.PI;
+const ctl=['rp','ap','rz','az']; const P={res:[.96,.36,.3,.7],notch:[.90,.42,1,.42],unstable:[1.12,.24,.15,.75],cancel:[.82,.33,.82,.33],reset:[.78,.33,.45,.75]};
+function pars(){return ctl.map(k=>Number(I(k).value))}
+function complex(r,i){return {r,i}};function mul(a,b){return complex(a.r*b.r-a.i*b.i,a.r*b.i+a.i*b.r)}
+function div(a,b){let d=b.r*b.r+b.i*b.i;return d<1e-20?null:complex((a.r*b.r+a.i*b.i)/d,(a.i*b.r-a.r*b.i)/d)}
+function coeff(r,a){return [1,-2*r*Math.cos(a*pi),r*r]}
+function evalPoly(b,w){return b.reduce((s,v,k)=>complex(s.r+v*Math.cos(k*w),s.i-v*Math.sin(k*w)),complex(0,0))}
+function response(p,w){let [rp,ap,rz,az]=p;if(Math.abs(rp-rz)<1e-9&&(rp<1e-9||Math.abs(ap-az)<1e-9))return complex(1,0);return div(evalPoly(coeff(rz,az),w),evalPoly(coeff(rp,ap),w))}
+function impulse(p,n=36){let [rp,ap,rz,az]=p,a=coeff(rp,ap),b=coeff(rz,az),y=[];if(Math.abs(rp-rz)<1e-9&&(rp<1e-9||Math.abs(ap-az)<1e-9))return Array.from({length:n},(_,i)=>i===0?1:0);
+ for(let k=0;k<n;k++)y.push((b[k]||0)-(a[1]*(y[k-1]||0)+a[2]*(y[k-2]||0)));return y}
+const cx=170,cy=151,scale=100;
+function planePoint(r,a,sign){return [cx+scale*r*Math.cos(a*pi),cy-sign*scale*r*Math.sin(a*pi)]}
+function plane(p){const [rp,ap,rz,az]=p;let h='<circle cx="'+cx+'" cy="'+cy+'" r="'+scale+'" stroke="currentColor" stroke-dasharray="6 5" fill="none" opacity=".65"/>';
+ h+='<line class="axis" x1="18" y1="'+cy+'" x2="322" y2="'+cy+'"/><line class="axis" x1="'+cx+'" y1="4" x2="'+cx+'" y2="300"/><text x="294" y="'+(cy-7)+'">Re</text><text x="'+(cx+7)+'" y="15">Im</text><text x="'+(cx+scale)+'" y="'+(cy+15)+'">1</text>';
+ for(let sign of [1,-1]){let [x,y]=planePoint(rz,az,sign);h+='<circle class="zero" data-kind="z" cx="'+x+'" cy="'+y+'" r="7"/>';[x,y]=planePoint(rp,ap,sign);h+='<path class="pole" data-kind="p" d="M'+(x-7)+' '+(y-7)+'L'+(x+7)+' '+(y+7)+' M'+(x+7)+' '+(y-7)+'L'+(x-7)+' '+(y+7)+'"/>'}
+ I('plane').innerHTML=h;
+}
+function chart(id,data,lo,hi,ticks,height,opts={}){let w=600,x0=55,x1=584,y0=12,y1=height-36;let Y=v=>y1-(Math.max(lo,Math.min(hi,v))-lo)*(y1-y0)/(hi-lo);let X=i=>x0+(x1-x0)*i/(data.length-1);let out='';
+ for(let t of ticks){let y=Y(t);out+='<line class="grid" x1="'+x0+'" y1="'+y+'" x2="'+x1+'" y2="'+y+'"/><text text-anchor="end" x="'+(x0-8)+'" y="'+(y+4)+'">'+(opts.pi?((t/pi).toFixed(1)+'π'):Number(t.toPrecision(3)))+'</text>'}
+ for(let q=0;q<=4;q++){let x=x0+(x1-x0)*q/4,val=opts.stem?Math.round((data.length-1)*q/4):['0','π/4','π/2','3π/4','π'][q];out+='<line class="grid" x1="'+x+'" y1="'+y0+'" x2="'+x+'" y2="'+y1+'"/><text x="'+x+'" y="'+(y1+19)+'" text-anchor="middle">'+val+'</text>'}
+ if(opts.stem){let base=Y(0);out+='<line class="axis" x1="'+x0+'" y1="'+base+'" x2="'+x1+'" y2="'+base+'"/>';data.forEach((v,i)=>{let x=X(i),y=Y(v);out+='<line stroke="var(--accent)" stroke-width="1.6" x1="'+x+'" y1="'+base+'" x2="'+x+'" y2="'+y+'"/><circle fill="var(--accent)" cx="'+x+'" cy="'+y+'" r="2.3"/>'})}
+ else{let path='',prev=null;data.forEach((v,i)=>{if(!Number.isFinite(v)){prev=null;return}let jump=opts.pi&&prev!==null&&Math.abs(v-prev)>pi;path+=(prev===null||jump?'M':'L')+X(i).toFixed(2)+' '+Y(v).toFixed(2)+' ';prev=v});out+='<path fill="none" stroke="var(--accent)" stroke-width="2.6" stroke-linejoin="round" d="'+path+'"/>'}
+ I(id).innerHTML=out;
+}
+function draw(){let p=pars(),[rp,ap,rz,az]=p,eq=Math.abs(rp-rz)<1e-9&&(rp<1e-9||Math.abs(ap-az)<1e-9),stable=eq||rp<1;
+ ctl.forEach((k,i)=>I(k+'v').textContent=p[i].toFixed(2));plane(p);
+ let s=I('status');s.className='status'+(stable?'':' bad');
+ s.innerHTML=eq?'<strong>精确抵消：H(z)=1</strong><br>消去公共因子后，无非零极点，h[n]=δ[n]。':('<strong>因果系统：'+(stable?'BIBO 稳定':'不满足 BIBO 稳定')+'</strong><br>因果 ROC：'+(rp===0?'整个 z 平面（除可能的原点）':('|z| > '+rp.toFixed(2)))+'。'+(stable?'单位圆位于 ROC 内。':'单位圆不在 ROC 内，以下频响图仅为单位圆上的代数式，非收敛 DTFT。'));
+ let a=coeff(rp,ap),b=coeff(rz,az);I('formula').textContent=eq?'H(z) = 1':'H(z) = ('+b.map(v=>v.toFixed(3)).join(', ')+') / ('+a.map(v=>v.toFixed(3)).join(', ')+')';
+ let hh=Array.from({length:401},(_,i)=>response(p,pi*i/400));let mag=hh.map(v=>v?Math.max(-100,20*Math.log10(Math.max(1e-5,Math.hypot(v.r,v.i)))):NaN);let ph=hh.map(v=>v&&Math.hypot(v.r,v.i)>1e-8?Math.atan2(v.i,v.r):NaN);
+ let mx=Math.max(10,...mag.filter(Number.isFinite));let high=Math.max(20,Math.ceil(mx/20)*20),low=-60;
+ chart('mag',mag,low,high,[low,-40,-20,0,high],218);chart('phase',ph,-pi,pi,[-pi,-pi/2,0,pi/2,pi],190,{pi:true});
+ let finite=mag.filter(Number.isFinite); I('maginfo').textContent='幅度按 dB=20log₁₀|H| 显示，下限裁剪为 −60 dB；有限采样点峰值 '+Math.max(...finite).toFixed(2)+' dB。';
+ let h=impulse(p),m=Math.max(1,...h.map(Math.abs));chart('imp',h,-m,m,[-m,0,m],195,{stem:true});
+}
+ctl.forEach(k=>I(k).addEventListener('input',draw));document.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>{P[b.dataset.preset].forEach((val,i)=>I(ctl[i]).value=val);draw()});
+let dragging=null;I('plane').addEventListener('pointerdown',e=>{if(!e.target.dataset.kind)return;dragging=e.target.dataset.kind;I('plane').setPointerCapture(e.pointerId);e.preventDefault()});
+I('plane').addEventListener('pointermove',e=>{if(!dragging)return;let pt=I('plane').createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;pt=pt.matrixTransform(I('plane').getScreenCTM().inverse());let x=(pt.x-cx)/scale,y=(cy-pt.y)/scale;let r=Math.min(1.4,Math.hypot(x,y)),angle=Math.atan2(Math.abs(y),x)/pi;I(dragging==='p'?'rp':'rz').value=r.toFixed(2);I(dragging==='p'?'ap':'az').value=angle.toFixed(2);draw()});['pointerup','pointercancel'].forEach(k=>I('plane').addEventListener(k,()=>dragging=null));draw();
+</script></body></html>

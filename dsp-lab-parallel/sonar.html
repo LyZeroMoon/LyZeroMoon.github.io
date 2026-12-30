@@ -1,0 +1,10 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>水声信号实验 · DSP Lab</title><link rel="stylesheet" href="bench.css"><body><main><nav><a href="index.html">← DSP 实验室</a>　<a href="/categories/数字信号处理DSP/">课程目录</a></nav>
+<h1>水声信号实验</h1><section><h2>两条回波能分开吗？</h2>
+<p>用 4 ms 复基带线性调频脉冲探测两个等强目标。采样率 48 kHz，声速取 1500 m/s。图中横轴是相对第一个目标的单程距离。</p>
+<label>扫频带宽 <output id="bwLabel"></output><input id="bw" type="range" min="500" max="12000" step="500" value="3000"></label>
+<label>回波间隔 <output id="gapLabel"></output><input id="gap" type="range" min="1" max="96" value="32"></label>
+<canvas id="pulse" aria-label="匹配滤波输出幅度"></canvas><p id="resolution"></p></section>
+<section id="beam"><h2>线阵朝哪个方向最灵敏？</h2><p>8 个等权阵元接收窄带远场平面波。以阵列正侧向为 0°，横轴为扫描方向，纵轴为归一化幅度。</p>
+<label>声源方向 <output id="directionLabel"></output><input type="range" id="direction" min="-75" max="75" value="25"></label>
+<label>阵元间距 <output id="spacingLabel"></output><input type="range" id="spacing" min="0.1" max="1.5" step=".05" value=".5"></label>
+<canvas id="pattern" aria-label="延时求和波束扫描"></canvas><p id="lobes"></p></section><a href="index.html">返回全部实验</a></main><script src="bench.js"></script></body></html>

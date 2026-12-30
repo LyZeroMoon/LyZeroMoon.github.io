@@ -1,0 +1,57 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>DSP 第6章 · 数字滤波实验</title>
+<style>
+:root{font-family:system-ui,-apple-system,"Microsoft YaHei",sans-serif;color:#152944;background:#edf3f8;line-height:1.7;--ink:#152944;--sky:#0078a5;--accent:#d35400;--muted:#516981;--border:#d8e3ec}*{box-sizing:border-box}body{margin:0}main{max-width:1160px;margin:auto;padding:clamp(12px,3vw,40px)}header{padding:clamp(20px,4vw,45px);background:linear-gradient(125deg,#142845,#1d5370);color:#fff;border-radius:18px}header small{color:#bce5ff;letter-spacing:.1em}h1{font-size:clamp(25px,4vw,39px);line-height:1.3;margin:.4em 0}h2{font-size:clamp(20px,3vw,28px);margin:0 0 10px}h3{margin:12px 0 5px}p{margin:6px 0 14px}section{margin-top:18px;border-radius:15px;background:white;padding:clamp(12px,3vw,26px);border:1px solid var(--border)}.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:15px}.control{display:flex;flex-direction:column;background:#f4f8fb;padding:13px;border-radius:10px}label{font-weight:700}input,select,button{font:inherit;accent-color:var(--sky)}input[type=range]{width:100%;margin:16px 0}select,button{border:1px solid #8da9bc;border-radius:8px;background:white;padding:7px;min-height:42px}button{cursor:pointer;font-weight:700;color:var(--sky)}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #f6ae65}small,.muted{color:var(--muted)}header .muted{color:#e0f0ff}.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:14px 0}.metric{background:#e8f4f9;padding:12px;border-radius:10px}.metric strong{font-size:clamp(18px,3vw,25px);display:block;color:#005b78;overflow-wrap:anywhere}.plots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:10px}.chart{border:1px solid var(--border);border-radius:10px;padding:9px;min-width:0}.chart svg{width:100%;height:auto;display:block}.legend{font-size:.84rem;display:flex;gap:14px;flex-wrap:wrap}.time-x{color:#0078a5}.time-y{color:#d35400}.guide{color:#536578}.equation{background:#f3f7fa;border-left:4px solid #0078a5;padding:11px;font-family:ui-monospace,Consolas,monospace;white-space:normal;overflow-wrap:anywhere}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:12px}.box{padding:12px;background:#f4f8fb;border-radius:10px}.steps li,.warn li{padding:4px 0}.warn{background:#fff4e1;border-radius:10px;padding:13px 13px 13px 34px}details{border:1px solid var(--border);padding:10px;border-radius:9px;margin:9px 0}summary{cursor:pointer;font-weight:700}footer{font-size:.86rem;color:var(--muted);margin:17px 0}
+</style><style>.parallel-back{display:block;width:max-content;max-width:100%;margin:14px auto 0;padding:6px 15px;border:1px solid currentColor;border-radius:99px;font:600 13px/1.4 system-ui,sans-serif;color:inherit;text-decoration:none;opacity:.8}.parallel-back:hover{opacity:1}</style></head><body><a href="index.html" class="parallel-back">← DSP 互动实验补充</a><main>
+<header><small>数字信号处理 · 交互教程 / 06</small><h1>数字滤波器：把频率选择变成计算</h1><p class="muted">从理想低通到窗函数 FIR 设计。调参数、观察响应，再把结果和公式对上。</p></header>
+<section><h2>01 / 动手：设计低通 FIR</h2><p>合成输入含两个正弦分量：低频 0.08 和高频 0.32（单位是周期/采样点）。把高频压低，保留低频；暂不考虑实际传感器。</p>
+<div class="controls">
+<div class="control"><label for="fc">截止频率 f<sub>c</sub> = <output id="fcOut"></output></label><input type="range" id="fc" min=".02" max=".48" step=".01" value=".20"><small>归一化频率 f=F/Fs；Nyquist =0.5</small></div>
+<div class="control"><label for="len">抽头数量 L = <output id="lenOut"></output></label><input type="range" id="len" min="3" max="81" step="2" value="31"><small>阶数 L−1；奇数长度便于整数延时</small></div>
+<div class="control"><label for="window">窗函数</label><select id="window"><option value="rect">矩形窗</option><option value="hann">Hann 窗</option><option value="hamming" selected>Hamming 窗</option><option value="blackman">Blackman 窗</option></select><small id="windowHint"></small></div>
+<div class="control"><label for="scale">响应纵轴</label><select id="scale"><option value="db">幅度 dB</option><option value="linear">线性幅度</option></select><button type="button" id="reset">恢复默认</button></div>
+</div>
+<div class="metrics" aria-live="polite"><div class="metric"><small>阶数</small><strong id="order">—</strong></div><div class="metric"><small>群延时 / 样点</small><strong id="delay">—</strong></div><div class="metric"><small>0.08 处增益</small><strong id="lo">—</strong></div><div class="metric"><small>0.32 处增益</small><strong id="hi">—</strong></div></div>
+<div class="plots"><div class="chart"><h3>① 频率响应</h3><svg id="freq" viewBox="0 0 640 260" role="img" aria-label="低通滤波器幅度响应图"></svg><div class="legend"><span class="time-x">━━ |H(f)|</span><span class="time-y">┊设计截止频率</span><span class="guide">● 输入两分量的频率</span></div></div><div class="chart"><h3>② 时域输入与输出</h3><svg id="time" viewBox="0 0 640 260" role="img" aria-label="输入和因果滤波输出波形"></svg><div class="legend"><span class="time-x">━━ 输入 x[n]</span><span class="time-y">━━ 输出 y[n]</span><span class="guide">阴影：启动暂态（L−1 样点）</span></div></div></div>
+<p id="feedback" class="equation"></p><small>频率响应由 FIR 系数直接求和；dB 图最低显示 −100 dB。时间图使用因果卷积，初始历史样点为零，没有对齐输出以隐藏延时。</small></section>
+<section><h2>02 / 从公式推导</h2><ol class="steps"><li>理想低通响应在 |f|≤f<sub>c</sub> 取 1，其余取 0，逆 DTFT 得到无限长的 sinc。</li><li>令 m=(L−1)/2，把 sinc 平移到中心，然后截断成 L 个点。</li><li>乘窗控制截断造成的频谱振荡；最后除以系数总和，使直流增益等于 1。</li></ol>
+<div class="equation">d=n−m<br>h₀[n]=sin(2πf<sub>c</sub>d)/(πd)，d≠0<br>h₀[m]=2f<sub>c</sub><br>h[n]=h₀[n]w[n] / Σ(h₀[k]w[k]), n=0,…,L−1<br>H(f)=Σ h[n]e<sup>−j2πfn</sup><br>y[n]=Σ h[k]x[n−k]</div>
+<div class="grid"><div class="box"><h3>窗谱为什么重要？</h3>时域相乘对应频域卷积。窗的主瓣影响过渡带，旁瓣影响阻带波纹；缩短滤波器往往让过渡带变宽。</div><div class="box"><h3>阶数与代价</h3>L 越大，一般越能得到窄过渡带，但直接实现每个输出要更多乘加，还会增加因果线性相位 FIR 的延时。</div><div class="box"><h3>线性相位</h3>这里的 h[n] 关于中心对称，H(f)=e<sup>−j2πfm</sup>A(f)，其中 A(f) 为实数；相位可能在零点跳变，非零点附近群延时为 m 样点。</div></div>
+</section><section><h2>03 / FIR 与 IIR 怎么选？</h2><div class="grid"><div class="box"><h3>FIR：有限冲激响应</h3><div class="equation">y[n]=Σ b[k]x[n−k]</div>有限个系数通常自然 BIBO 稳定；对称系数可保证线性相位。相同幅度指标下阶数可能较高。</div><div class="box"><h3>IIR：无限冲激响应</h3><div class="equation">y[n]=Σ b[k]x[n−k]−Σ a[k]y[n−k]</div>因果 IIR 的稳定性要看约简后系统极点是否在单位圆内。通常较低阶便能得到陡峭响应，但一般不具有严格线性相位，量化也需留意。</div></div><p><b>工程判断：</b>需要保留波形相位、可接受延时 → 考虑线性相位 FIR；需要低算力实现窄过渡带、可接受相位畸变 → 考虑 IIR。设计指标应明确通带边缘、阻带边缘、通带波纹、阻带衰减，不能只有一个截止频率。</p></section>
+<section><h2>04 / 可核算例题</h2><details open><summary>例 1：三点滑动平均滤波</summary><p>h=[1/3,1/3,1/3]，输入 x=[3,0,3,0,…]，历史为零。</p><div class="equation">y[0]=1；y[1]=1；y[2]=2；y[3]=1<br>H(0)=1；H(1/3)=0；|H(0.5)|=1/3<br>Nyquist 增益 = 20log₁₀(1/3)≈−9.54 dB<br>阶数=2，群延时=1 样点。</div><p>练习：用这个例子说明，低通不代表整个阻带都为零。</p></details>
+<details><summary>例 2：采样率 2000 Hz，设计截止 300 Hz</summary><p>归一化 f<sub>c</sub>=300/2000=0.15；若以 Nyquist 归一化则为 0.30；角频率 ω<sub>c</sub>=2πf<sub>c</sub>=0.3π rad/sample。三种数值写法不同，物理频率一致。</p><p>若 L=31，群延时=15 样点，即 15/2000=7.5 ms。</p></details>
+<details><summary>例 3：如何判断高频是否被抑制？</summary><p>幅值比 0.01 对应 −40 dB，因为 20log₁₀(0.01)=−40。功率比 0.0001 也对应 −40 dB，因为 10log₁₀(0.0001)=−40。</p></details>
+</section><section><h2>05 / 易错点与自测</h2><ul class="warn"><li>这里的 f 范围是 0…0.5，不是 0…1；不能混用 Nyquist 归一化与周期/采样点。</li><li>滤波器长度 L 不是阶数，阶数 L−1；延时不是 L/2。</li><li>窗函数设计的截止附近通常存在过渡区，不要把截止点当作保证通带/阻带的边缘。</li><li>输出起始不一样可能是卷积暂态或群延时，而不是滤波器失效。</li><li>窗归一化仅保证直流增益，并不证明满足整个通带波纹指标；需要查看完整响应。</li></ul><details><summary>自测：保持截止 0.20，依次选择 L=11、31、71，有何改变？</summary><p>一般 L 增大使过渡带变窄，同时群延时从 5 到 15 再到 35 样点。使用不同窗时阻带波纹会变化；不能只看单一频率的增益判断整个阻带。</p></details></section>
+<footer>课程主题配套原创实验 · 合成教学数据 · 所有运算离线执行，无网络依赖。</footer></main>
+<script>
+// DSP CORE
+const PI=Math.PI;
+function windowValue(type,n,L){const t=2*PI*n/(L-1);return type==='rect'?1:type==='hann'?.5-.5*Math.cos(t):type==='hamming'?.54-.46*Math.cos(t):.42-.5*Math.cos(t)+.08*Math.cos(2*t)}
+function design(fc,L,type){const m=(L-1)/2;let h=Array.from({length:L},(_,n)=>{let d=n-m;return (d===0?2*fc:Math.sin(2*PI*fc*d)/(PI*d))*windowValue(type,n,L)});const s=h.reduce((a,b)=>a+b,0);return h.map(x=>x/s)}
+function response(h,f){let re=0,im=0;h.forEach((v,n)=>{re+=v*Math.cos(2*PI*f*n);im-=v*Math.sin(2*PI*f*n)});return Math.hypot(re,im)}
+function convolve(h,x){return x.map((_,n)=>h.reduce((sum,v,k)=>sum+(n>=k?v*x[n-k]:0),0))}
+function db(v){return 20*Math.log10(Math.max(v,1e-12))}
+function plotDB(v){return Math.max(-100,db(v))}
+// UI
+const by=id=>document.getElementById(id),W=640,H=260,left=60,right=618,top=18,bottom=216;
+function map(v,a,b,c,d){return c+(v-a)/(b-a)*(d-c)}
+function line(x1,y1,x2,y2,stroke='#d3dde5',extra=''){return '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+stroke+'" '+extra+'/>'}
+function txt(x,y,s,anchor='middle'){return '<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" font-size="13" fill="#50647c">'+s+'</text>'}
+function path(points,c){return '<polyline points="'+points.map(p=>p.map(z=>z.toFixed(2)).join(',')).join(' ')+'" stroke="'+c+'" fill="none" stroke-width="2" stroke-linejoin="round"/>'}
+function axes(xvals,yvals,X,Y,xf,yf,xlabel,ylabel){let out='';for(let x of xvals){out+=line(X(x),top,X(x),bottom)+txt(X(x),bottom+18,xf(x))}for(let y of yvals){out+=line(left,Y(y),right,Y(y))+txt(left-7,Y(y)+4,yf(y),'end')}return out+line(left,top,left,bottom,'#7b92a4')+line(left,bottom,right,bottom,'#7b92a4')+txt((left+right)/2,H-9,xlabel)+txt(left,12,ylabel,'start')}
+const hints={rect:'主瓣通常窄，但旁瓣较高。',hann:'旁瓣较低，过渡区变宽。',hamming:'常用折中，第一旁瓣较低。',blackman:'旁瓣更低，代价是较宽主瓣。'};
+function render(){let fc=+by('fc').value,L=+by('len').value,type=by('window').value,log=by('scale').value==='db',h=design(fc,L,type),a=response(h,.08),b=response(h,.32);
+by('fcOut').textContent=fc.toFixed(2);by('lenOut').textContent=L;by('windowHint').textContent=hints[type];by('order').textContent=L-1;by('delay').textContent=(L-1)/2;by('lo').textContent=db(a).toFixed(1)+' dB';by('hi').textContent=db(b).toFixed(1)+' dB';
+const XF=f=>map(f,0,.5,left,right),YF=v=>map(v,log?-100:0,log?10:1.25,bottom,top),val=m=>log?plotDB(m):m;
+let fs=axes([0,.1,.2,.3,.4,.5],log?[-100,-80,-60,-40,-20,0]:[0,.25,.5,.75,1],XF,YF,v=>v.toFixed(1),v=>log?v:v.toFixed(2),'f（周期/采样点）',log?'增益（dB）':'线性幅度');
+fs+=line(XF(fc),top,XF(fc),bottom,'#d35400','stroke-dasharray="6 4" stroke-width="2"');
+fs+=path(Array.from({length:601},(_,i)=>[XF(i/1200),YF(val(response(h,i/1200)))]),'#0078a5');
+for(let f of [.08,.32])fs+='<circle cx="'+XF(f)+'" cy="'+YF(val(response(h,f)))+'" r="4.5" fill="#536578"/>';
+by('freq').innerHTML=fs;
+const x=Array.from({length:128},(_,n)=>Math.sin(2*PI*.08*n)+.65*Math.sin(2*PI*.32*n)),y=convolve(h,x),peak=Math.max(2,Math.ceil(Math.max(...y.map(Math.abs))*2)/2),XT=n=>map(n,0,127,left,right),YT=v=>map(v,-peak,peak,bottom,top);
+let ts='<rect x="'+left+'" y="'+top+'" width="'+(XT(L-1)-left)+'" height="'+(bottom-top)+'" fill="#e9eef2"/>';
+ts+=axes([0,20,40,60,80,100,120],[-peak,-peak/2,0,peak/2,peak],XT,YT,v=>v,v=>v.toFixed(1),'样点 n','幅度');
+ts+=path(x.map((v,n)=>[XT(n),YT(v)]),'#0078a5')+path(y.map((v,n)=>[XT(n),YT(v)]),'#d35400');by('time').innerHTML=ts;
+by('feedback').textContent='直流增益 '+response(h,0).toFixed(6)+'；低频幅度比 '+a.toFixed(4)+'，高频幅度比 '+b.toFixed(4)+'。'+(a>.8&&b<.1?'当前设计较好保留低频并压低高频。':'试把截止设置在 0.08 与 0.32 之间，并调整抽头数观察变化。')}
+for(let id of ['fc','len','window','scale'])by(id).addEventListener('input',render);
+by('reset').addEventListener('click',()=>{by('fc').value='.20';by('len').value='31';by('window').value='hamming';by('scale').value='db';render()});render();
+</script></body></html>
