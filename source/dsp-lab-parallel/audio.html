@@ -1,0 +1,12 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>录音分析与低通试听 · DSP Lab</title><link rel="stylesheet" href="bench.css"><body><main><nav><a href="index.html">← DSP 实验室</a>　<a href="/categories/数字信号处理DSP/">课程目录</a></nav>
+<h1>录音分析与低通试听</h1>
+<p>默认信号包含 440 Hz 基音和 3 kHz 干扰。选择本地 WAV 后在浏览器中分析前 10 秒的第一声道，不上传文件。</p>
+<input type="file" accept="audio/wav,.wav" id="wav"><p role="status" id="info"></p>
+<section><h2>波形与频谱</h2>
+<label>分析起点 <output id="time"></output><input type="range" id="offset" min="0" max="1" step=".001" value="0"></label>
+<canvas id="wave" aria-label="选中窗口的原始样本"></canvas>
+<canvas id="spectrum" aria-label="单边幅度谱"></canvas><p id="peak"></p></section>
+<section><h2>时频图</h2><canvas id="map" aria-label="横轴时间，纵轴频率"></canvas><p id="scale"></p></section>
+<section id="listen"><h2>低通滤波试听</h2><label>截止频率 <output id="cutLabel"></output><input type="range" min="50" max="7900" step="10" value="1000" id="cut"></label>
+<p>二阶低通，Q = 0.707。试着把截止频率从 1 kHz 提高到 5 kHz，听高频干扰的变化。播放前请调低音量。</p>
+<button id="original">播放原声</button><button id="filtered">播放低通</button><button id="stop">停止</button><p id="playing" role="status"></p></section><a href="index.html">返回全部实验</a></main><script src="bench.js"></script></body></html>

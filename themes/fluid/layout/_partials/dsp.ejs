@@ -1,31 +1,25 @@
-<%
-const lessons = [
- ['数字信号处理导论','一秒录音里有多少信息？','水听器将声压转换成电信号。先用模拟滤波器抑制带外成分，再按固定间隔采样，最后量化幅度。48 kHz、16 位、单通道的 PCM 每秒占 48 000 × 2 = 96 000 字节，不计文件头。采样率决定时间间隔，位深决定可表示的幅度等级。',[]],
- ['离散时间信号','同一串样本能对应几个频率？','连续时间频率 f 的单位是 Hz。每秒采样 Fₛ 次，相邻两点的相位差就是 2πf/Fₛ。给 f 加上 Fₛ，每一步恰好多转一圈，样本完全不变。先理解这个等价关系，再看采样定理和频域表示。',[10,1,11,3,15,14,4]],
- ['离散时间系统','回声为什么可以用卷积计算？','把输入拆成一串加权的单位冲激。时不变性保证每次响应只需平移，线性保证这些响应可以加权相加。若 h 只有第 0、2 点为 1 和 0.5，输入 [1, 2] 的零状态输出就是 [1, 2, 0.5, 1]。',[2,7,8,9,12,13]],
- ['线性卷积与循环卷积','为什么做了 FFT，尾巴却跑到了开头？','长度为 12 和 24 的序列相卷，最后一项的下标是 11 + 23 = 34。做 N 点 DFT、逐点相乘再逆变换时，相隔 N 的下标落在同一个位置。N = 24 时，线性卷积第 24 至 34 号样本依次叠到第 0 至 10 号。',[]],
- ['快速傅里叶变换','一半规模的变换怎样拼成完整频谱？','把偶数下标和奇数下标分开，各做一次 N/2 点 DFT，记作 E 和 O。奇数项比偶数项多一个采样间隔，所以要乘旋转因子 W = exp(−j2πk/N)。前半谱是 E[k] + W O[k]，后半谱是 E[k] − W O[k]。同一个乘积用两次，这就是一次蝶形运算。',[]],
- ['数字滤波','为什么两点平均能消掉正负交替的干扰？','相邻两点取平均，常量原样通过，交替的 +1 和 −1 恰好抵消。把复指数代入，得到 H = (1 + exp(−jω))/2，幅度为 |cos(ω/2)|。在四分之一采样率处，幅度约为 0.707，功率剩下一半。',[]],
- ['平稳随机信号','噪声的每个样本都在变，什么量保持不变？','宽平稳要求均值恒定、二阶矩有限，且自相关只依赖时延。取独立同分布、零均值、方差为 1 的噪声，相邻两点平均后方差降至 1/2。相邻输出共享一个样本，所以一阶自相关为 1/4。滤波同时改变了功率和相关性。',[6]],
- ['功率谱估计','怎样区分两条靠得很近的谱线？','以 8 kHz 采样，取 800 点做 DFT，频点间隔为 10 Hz。补零至 8000 点能把频率网格细化到 1 Hz，但观察时间仍只有 0.1 秒。要缩窄同一种窗的主瓣，需要延长实际记录。对噪声做 Welch 平均时，段长也会影响能分开的频率间隔。',[5]],
- ['自适应滤波','怎样让滤波器自己学会回声强度？','参考信号为 x，麦克风信号为 d。先用权重 w 预测干扰，再算残差 e = d − wx，按 w ← w + μex 更新。若参考信号也含有希望保留的声音，误差变小并不保证听感变好。',[]]
-]
-%>
+<% const {lessons,cards,labs}=site.data.dsp %>
 <link rel="stylesheet" href="<%= url_for('/css/dsp.css') %>">
 <section class="dsp-course">
   <small>DSP LAB　/　数字信号处理原理与应用</small>
   <h2>从采样到自适应滤波</h2>
-  <p>按课程九章学习。每章先看一个问题，再读相关笔记。原文编号保留在下方索引中。</p>
+  <p>九章讲义 · 15 篇专题笔记 · 14 个交互实验</p>
+  <div class="study-tools"><a href="/dsp-lab-parallel/">进入实验室 →</a> <span data-progress></span> <a hidden data-resume></a></div>
+  <input type="search" data-find placeholder="搜索章节、公式或实验，例如 Welch" aria-label="搜索课程">
+  <p data-count aria-live="polite"></p>
   <nav aria-label="课程章节">
   <% lessons.forEach(([name],i)=>{ %>
     <a href="#dsp-<%= i+1 %>"><b>0<%= i+1 %></b> <%= name %></a>
   <% }) %>
   </nav>
   <% lessons.forEach(([name,q,body,ids],i)=>{ %>
-    <section id="dsp-<%= i+1 %>">
+    <section data-unit="<%= i+1 %>" id="dsp-<%= i+1 %>">
+      <strong data-mark></strong>
       <small>0<%= i+1 %>　/　<%= name %></small>
       <h3><%= q %></h3>
       <p><%= body %></p>
+      <p class="formula"><%= cards[i][0] %>　<%= cards[i][1] %></p>
+      <% labs.filter(l=>l.ch===i+1 && /audio|sonar/.test(l.url)).forEach(l=>{ %><a class="dsp-read" href="<%= l.url %>"><%= l.name %> ↗</a> <% }) %>
       <a class="dsp-read" href="<%= url_for('/dsp/'+(i+1)+'/') %>">阅读第 <%= i+1 %> 章 →</a>
       <% const demos = {
         1:[[1,'声源频率（Hz）',0,8000,5000,100],[11,'合成方波 · 奇谐波项数',1,25,3,1]],
@@ -34,7 +28,7 @@ const lessons = [
         6:[[10,'互相关 · 移动样本数',-6,8,0,1]],
         8:[[8,'LMS 步长 μ',0,2,0.2,0.05]]
       }; (demos[i]||[]).forEach(([id,label,min,max,value,step])=>{ %>
-        <div class="dsp-demo" data-demo="<%= id %>" hidden>
+        <div id="demo-<%= id %>" class="dsp-demo" data-demo="<%= id %>" hidden>
           <label for="dsp-input-<%= id %>"><%= label %><output for="dsp-input-<%= id %>"></output></label>
           <input id="dsp-input-<%= id %>" type="range" min="<%= min %>" max="<%= max %>" value="<%= value %>" step="<%= step %>">
           <svg viewBox="0 0 620 180" role="img" aria-label="<%= label %>"></svg>
@@ -50,6 +44,7 @@ const lessons = [
       <% }}) %>
     </section>
   <% }) %>
-  <h3>原文索引</h3>
+
 </section>
+<script defer src="/js/study.js"></script>
 <script src="<%= url_for('/js/dsp.js') %>" defer></script>

@@ -15,3 +15,21 @@
 
 .dsp-demo { margin:.85rem 0; }
 .dsp-course nav a { font-size:.93rem; }
+.dsp-course [hidden] {display:none!important}
+.dsp-course .formula {padding:.7rem 1rem;border-left:3px solid var(--post-link-color);background:var(--kb-link-bg);overflow-wrap:anywhere}
+.dsp-course button,.dsp-course input[type=search] {color:inherit;border:1px solid var(--line-color);border-radius:.55rem;padding:.6rem .9rem;background:var(--kb-tint);margin:.25rem .4rem .25rem 0;min-height:44px}
+.dsp-course input[type=search]{width:100%}
+.dsp-course button:hover,.dsp-course button:focus-visible {border-color:var(--post-link-color)}
+.dsp-course details {margin:1rem 0}
+.dsp-course summary,.dsp-course button {cursor:pointer}
+.dsp-course pre {padding:1rem;background:var(--kb-tint);color:inherit;white-space:pre-wrap;overflow-wrap:anywhere}
+.study-tools {display:flex;align-items:center;flex-wrap:wrap;gap:.6rem;margin:1rem 0}
+.dsp-demo,#review {scroll-margin-top:6rem}
+[data-mark] {float:right;color:var(--post-link-color);font-size:.85rem}
+.page-content:has([data-chapter]) .katex-display {overflow-x:auto;overflow-y:hidden;padding:.4rem 0}
+@media(max-width:640px){.page-content:has([data-chapter]) .markdown-body {overflow-wrap:anywhere}.dsp-demo input {height:36px}}
+@media print{
+ body:has([data-chapter]) :is(header,footer,.study-tools,#scroll-top-button,.dsp-read,.dsp-course small,.dsp-course button){display:none!important}
+ body:has([data-chapter]) :is(main,#board,.container,.page-content,article,.markdown-body,.dsp-course){background:white!important;color:black!important;margin:0!important;padding:0!important;width:100%!important;max-width:none!important;box-shadow:none!important}
+ body:has([data-chapter]) :is(pre,details,table,.katex-display){break-inside:avoid}
+}

@@ -13,6 +13,7 @@ var columns = site.data.columns || []
 %>
 <h1 class="sr-only"><%= config.title %></h1>
 <% if (page.current === 1 && topics.length) { %>
+  <p>我在学水声信号处理，在这里记录推导、实验和做题时踩过的坑。 <a href="/dsp-lab-parallel/">打开 DSP 实验室 →</a></p>
   <nav class="study-topics" aria-label="学习专栏">
     <% topics.forEach(function(cat) {
       var meta = columns.find(c => c.name === cat.name) || {}

@@ -1,0 +1,33 @@
+<%
+const {lessons,cards,labs}=site.data.dsp
+const [subject,formula,question,options,answer,why,py,mat,result]=cards[chapter-1]
+const cat=site.categories.find({name:'数字信号处理DSP'}).data[0]
+const notes=colSortedPosts(cat.posts.toArray()).filter(r=>lessons[chapter-1][3].includes(Number(r.ord)))
+%>
+<link rel="stylesheet" href="/css/dsp.css">
+<section class="dsp-course" data-chapter="<%= chapter %>">
+  <h2>动手验证</h2>
+  <% labs.filter(l=>l.ch===chapter).forEach(l=>{ %><a class="dsp-read" href="<%= l.url %>"><%= l.name %> ↗</a><% }) %>
+  <% if(notes.length){ %><h3>相关专题</h3>
+    <% notes.forEach(r=>{ %><a class="dsp-read" href="<%= url_for(r.post.path) %>"><%= r.post.title.replace(/^【.*?】（.*?）/,'') %></a><% }) %>
+  <% } %>
+  <h3>公式速查 · <%= subject %></h3>
+  <p class="formula"><%= formula %></p>
+  <details><summary>Python 与 MATLAB 验算</summary>
+    <p>Python<%= py.includes('numpy')?'（需 NumPy）':'' %></p><pre><code><%= py %></code></pre>
+    <p>MATLAB</p><pre><code><%= mat %></code></pre>
+    <p>预期结果为 <%= result %>。</p>
+  </details>
+  <h3>章末自测</h3>
+  <p><%= question %></p>
+  <div data-options data-answer="<%= answer %>">
+    <% options.forEach((o,j)=>{ %><button type="button" data-choice="<%= j %>"><%= o %></button><% }) %>
+  </div>
+  <p role="status" data-result></p>
+  <details data-explanation><summary>查看解析</summary><%= why %></details>
+  <div class="study-tools"><button data-done>标记已学</button><button data-print>打印 / 保存 PDF</button><span data-progress></span></div>
+  <small>进度和错题只保存在此浏览器。答对后自动移出错题。</small>
+  <p><a href="/categories/数字信号处理DSP/#dsp-<%= chapter %>">返回课程目录</a>
+  <% if(chapter<9){ %><a href="/dsp/<%= chapter+1 %>/">下一章 →</a><% } %></p>
+</section>
+<script src="/js/study.js" defer></script>
